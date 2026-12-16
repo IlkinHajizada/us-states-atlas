@@ -1,5 +1,4 @@
-import type { StopId } from '@/data/regions';
-import type { StateCode } from '@/data/types';
+import type { StateCode, StopId } from '@/data/types';
 import type { ViewBox } from '@/lib/geo';
 import type { Question } from '@/lib/quiz';
 

@@ -1,16 +1,31 @@
 /**
  * Languages of the site. To add one:
  * 1. add its code here,
- * 2. add src/i18n/<code>/ (TypeScript lists every missing text),
- * 3. add its paths in src/i18n/routes.ts,
- * 4. add src/pages/<code>/ with the same thin pages.
+ * 2. copy src/i18n/az/ to src/i18n/<code>/ and translate ui.ts,
+ * 3. add its rows to the *_texts tables of db/atlas.db,
+ * 4. fill in the gaps `npm run check` and `npm run build` list: paths, loaders, missing texts,
+ * 5. add its subtitle in scripts/build-og.mjs and run `npm run og` for its share image.
  */
-export const LOCALES = ['az'] as const;
+export const LOCALES = ['az', 'en', 'tr', 'ru'] as const;
 export type Locale = (typeof LOCALES)[number];
+/** Lives at the root of the site; the others have their code in front: /en/, /tr/, /ru/. */
 export const DEFAULT_LOCALE: Locale = 'az';
+/** What search engines should show to readers of any other language. */
+export const FALLBACK_LOCALE: Locale = 'en';
 
-export const LOCALE_INFO: Record<Locale, { label: string; intl: string; adsense: boolean }> = {
-  // Google does not allow its ad code on pages whose main language it does not support,
-  // and Azerbaijani is not on the list: https://support.google.com/adsense/answer/9727
-  az: { label: 'Azərbaycanca', intl: 'az-AZ', adsense: false },
+interface LocaleInfo {
+  label: string;
+  openGraph: string;
+  /**
+   * Google does not allow its ad code on pages whose main language it does not support:
+   * https://support.google.com/adsense/answer/9727
+   */
+  adsense: boolean;
+}
+
+export const LOCALE_INFO: Record<Locale, LocaleInfo> = {
+  az: { label: 'Azərbaycanca', openGraph: 'az_AZ', adsense: false },
+  en: { label: 'English', openGraph: 'en_US', adsense: true },
+  tr: { label: 'Türkçe', openGraph: 'tr_TR', adsense: true },
+  ru: { label: 'Русский', openGraph: 'ru_RU', adsense: true },
 };

@@ -6,7 +6,7 @@ import StaticMap from '@/components/map/StaticMap.astro';
 import { Plate } from '@/components/state/Plate';
 import { SpeakButton } from '@/components/state/SpeakButton';
 import { ClueText, StreetSigns } from '@/components/street/StreetBits';
-import { CODES, STATES } from '@/data/states';
+import { CODES, STATES } from '@/data/atlas';
 import type { StateCode } from '@/data/types';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
@@ -37,7 +37,7 @@ const facts: [string, string][] = [
   [t.capital, state.capital],
   [t.largestCity, state.largestCity],
   [t.population, digits(state.population)],
-  [t.area, `${digits(state.areaKm2)} km²`],
+  [t.area, ui.format.area(state.areaKm2)],
   [t.admitted, t.admittedValue(state.admittedYear, state.admittedOrder)],
   [t.electoralVotes, String(state.electoralVotes)],
   [t.region, ui.regions[state.region]],
@@ -63,6 +63,7 @@ const breadcrumbs = {
 <Layout
   locale={locale}
   page="states"
+  path={(other) => statePath(other, code)}
   title={t.title(state.name, local)}
   description={t.description(state.name, state.capital, text.hook)}
 >

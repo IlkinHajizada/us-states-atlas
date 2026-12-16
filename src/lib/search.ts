@@ -1,15 +1,15 @@
-import { CODES, STATES } from '@/data/states';
+import { CODES, STATES } from '@/data/atlas';
 import type { StateCode } from '@/data/types';
 import type { StateTexts } from '@/i18n/types';
 
-/** Lower case, Latin letters only: "Vaşinqton" → "vasinqton". */
+/** Lower case letters without accents, spaces and hyphens: "Vaşinqton" → "vasinqton". */
 export const normalize = (text: string) =>
   text
     .toLowerCase()
     .replace(/ə/g, 'e')
     .replace(/ı/g, 'i')
     .normalize('NFD')
-    .replace(/[^a-z]/g, '');
+    .replace(/[^\p{Letter}]/gu, '');
 
 /** Finds a state by code, name, capital or largest city, in English or the page's language. */
 export function findState(query: string, texts: StateTexts): StateCode | undefined {

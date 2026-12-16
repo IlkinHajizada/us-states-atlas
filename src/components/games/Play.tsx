@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { STATES } from '@/data/states';
+import { STATES } from '@/data/atlas';
 import type { MapCode, StateCode } from '@/data/types';
-import type { Content } from '@/i18n';
+import type { Content } from '@/i18n/types';
 import { ACCENT, LAND, WRONG } from '@/lib/colors';
 import { fitStates, GEO, HOME, shapeRef, sizeOf, type ViewBox } from '@/lib/geo';
-import { localName } from '@/lib/names';
+import { localName, textOf } from '@/lib/names';
 import { recordAnswer } from '@/lib/progress';
 import { scoreGuess, type Question } from '@/lib/quiz';
 import { cluesOf } from '@/lib/street';
@@ -131,12 +131,12 @@ export function Play({ session, content, photos, onQuit, onFinish }: Props) {
     const lead = correct ? s.exact : `${s.answer(answers.map((a) => STATES[a].name))} ${verdict}`;
     const photo = q.cue === 'photo' ? photos[q.state] : undefined;
     let text: string;
-    if (q.cue === 'clue') text = content.street.clues[q.clue].detail;
+    if (q.cue === 'clue') text = textOf(content.street.clues, q.clue).detail;
     else {
       const more = cluesOf(q.state)
         .filter(({ strength }) => strength !== 'sometimes')
         .slice(0, 2)
-        .map(({ clue }) => content.street.clues[clue.id].title);
+        .map(({ clue }) => textOf(content.street.clues, clue.id).title);
       text = `${s.marker(texts[q.state].marker)}${more.length ? ` ${s.more(more)}` : ''}`;
     }
     settle(

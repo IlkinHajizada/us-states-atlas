@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { getContent } from '@/i18n';
+import { useContent } from '@/i18n/client';
 
 const UNITS = [
   {
@@ -36,7 +36,7 @@ const UNITS = [
 const round = (value: number) => String(Math.round(value * 10) / 10);
 
 export default function UnitConverter({ locale }: { locale: Locale }) {
-  const t = getContent(locale).ui.about.units;
+  const t = useContent(locale).ui.about.units;
   return (
     <div className="converter">
       {UNITS.map((unit) => (

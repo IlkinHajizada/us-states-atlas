@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { REGION_IDS, STOPS, type StopId } from '@/data/regions';
-import { getContent } from '@/i18n';
+import { STOPS } from '@/data/atlas';
+import { REGION_IDS, type StopId } from '@/data/types';
+import { useContent } from '@/i18n/client';
 import { fitStates } from '@/lib/geo';
+import { textOf } from '@/lib/names';
 import { getProgress } from '@/lib/progress';
 import { buildQuiz, poolStates, stopQuiz, type Pool, type QuizId } from '@/lib/quiz';
 import { shuffle } from '@/lib/random';
@@ -24,7 +26,7 @@ type Phase =
   | { name: 'result'; session: Session; summary: Summary };
 
 export default function QuizGame({ locale, quiz, photos = {} }: Props) {
-  const content = getContent(locale);
+  const content = useContent(locale);
   const t = content.ui.games.setup;
   const [pool, setPool] = useState<Pool>('all');
   const [count, setCount] = useState(10);
@@ -131,7 +133,7 @@ export default function QuizGame({ locale, quiz, photos = {} }: Props) {
             <optgroup label={t.stop}>
               {STOPS.map(({ id }) => (
                 <option key={id} value={id}>
-                  {content.about.stops[id].name}
+                  {textOf(content.about.stops, id).name}
                 </option>
               ))}
             </optgroup>

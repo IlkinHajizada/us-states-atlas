@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { CLUE_GROUPS, CLUES, type ClueGroup, type ClueId } from '@/data/clues';
-import { DC, STATES } from '@/data/states';
-import type { MapCode } from '@/data/types';
-import { getContent } from '@/i18n';
+import { CLUES, DC, STATES } from '@/data/atlas';
+import { CLUE_GROUPS, type ClueGroup, type ClueId, type MapCode } from '@/data/types';
+import { useContent } from '@/i18n/client';
 import { statePath } from '@/i18n/routes';
 import { ACCENT, ACCENT_PALE, LAND_DIM, stateColor } from '@/lib/colors';
+import { textOf } from '@/lib/names';
 import { clueById, matchStates } from '@/lib/street';
 import { UsMap } from '../map/UsMap';
 import { ClueText } from './StreetBits';
@@ -16,7 +16,7 @@ const OPPOSITE: Partial<Record<ClueId, ClueId>> = { front: 'nofront', nofront: '
 
 /** Tick what you see on the street; only the states that fit stay lit. */
 export default function StreetDetector({ locale }: { locale: Locale }) {
-  const content = getContent(locale);
+  const content = useContent(locale);
   const { ui, street } = content;
   const t = ui.street;
   const [group, setGroup] = useState<ClueGroup>('signs');
@@ -74,10 +74,10 @@ export default function StreetDetector({ locale }: { locale: Locale }) {
                 key={id}
                 type="button"
                 className="chip is-on"
-                aria-label={t.remove(street.clues[id].title)}
+                aria-label={t.remove(textOf(street.clues, id).title)}
                 onClick={() => toggle(id)}
               >
-                {street.clues[id].title} ×
+                {textOf(street.clues, id).title} ×
               </button>
             ))}
             <button type="button" className="chip" onClick={() => setSeen([])}>
@@ -85,7 +85,7 @@ export default function StreetDetector({ locale }: { locale: Locale }) {
             </button>
           </div>
         )}
-        <div className="row" role="group" aria-label={t.groups}>
+        <div className="row" role="group" aria-label={t.groupsLabel}>
           {CLUE_GROUPS.map((id) => {
             const chosen = seen.filter((s) => clueById(s).group === id).length;
             return (
@@ -96,7 +96,7 @@ export default function StreetDetector({ locale }: { locale: Locale }) {
                 aria-pressed={id === group}
                 onClick={() => setGroup(id)}
               >
-                {street.groups[id]}
+                {t.groups[id]}
                 {chosen > 0 && ` (${chosen})`}
               </button>
             );

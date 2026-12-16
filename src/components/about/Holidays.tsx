@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { getContent } from '@/i18n';
+import { useContent } from '@/i18n/client';
 import { upcomingHolidays } from '@/lib/holidays';
+import { textOf } from '@/lib/names';
 
 /** Dates depend on the visitor's day, so the order is worked out in the browser. */
 export default function Holidays({ locale }: { locale: Locale }) {
-  const { ui, about } = getContent(locale);
+  const { ui, about } = useContent(locale);
   const t = ui.about.holidays;
   const [now, setNow] = useState<Date>();
   useEffect(() => {
@@ -17,19 +18,16 @@ export default function Holidays({ locale }: { locale: Locale }) {
   const first = list[0];
   return (
     <>
-      <h2>{!now || !first ? t.heading : daysLeft ? t.next(daysLeft) : t.today(about.holidays[first.id])}</h2>
+      <h2>
+        {!now || !first ? t.heading : daysLeft ? t.next(daysLeft) : t.today(textOf(about.holidays, first.id))}
+      </h2>
       <ol className="holidays">
         {list.map(({ id, name, date }, i) => (
           <li key={id} className={now && i === 0 ? 'is-next' : undefined}>
-            <b>
-              {date.getDate()} {ui.format.months[date.getMonth()]}
-            </b>
+            <b>{ui.format.date(date.getDate(), date.getMonth())}</b>
             <span>
               <strong>{name}</strong>
-              <small>
-                {about.holidays[id]}
-                {now && `, ${date.getFullYear()}`}
-              </small>
+              <small>{textOf(about.holidays, id)}</small>
             </span>
           </li>
         ))}

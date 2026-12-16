@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { existsSync } from 'node:fs';
-import { CLUES, LOOKALIKES } from '@/data/clues';
-import photos from '@/data/photos.json';
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { CLUES, CODES, DC, STATES, STOPS } from '@/data/atlas';
+import photos from 'virtual:atlas/photos';
 import shapes from '@/data/shapes.json';
 import { SKETCHES } from '@/data/sketches';
-import { STOPS } from '@/data/regions';
-import { CODES, DC, STATES } from '@/data/states';
-import { LOCALES } from '@/config/locales';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '@/config/locales';
+import { DB_FILE } from '@/db/connection';
 import { getContent } from '@/i18n';
 import { GAME_IDS, gamePath, PAGE_IDS, pagePath, statePath } from '@/i18n/routes';
 import { GEO, MAP_CODES } from '@/lib/geo';
@@ -57,7 +59,7 @@ describe('map', () => {
   test('every capital lies inside its state’s box', () => {
     for (const code of CODES) {
       const [left, top, right, bottom] = GEO[code].box;
-      const [x, y] = GEO[code].capital;
+      const [x, y] = STATES[code].capitalPoint;
       expect(x >= left - 2 && x <= right + 2 && y >= top - 2 && y <= bottom + 2, code).toBe(true);
     }
   });
@@ -72,22 +74,24 @@ describe('street clues', () => {
     expect(new Set(CLUES.map((c) => c.id)).size).toBe(CLUES.length);
     for (const clue of CLUES) {
       if (clue.sketch) expect(SKETCHES[clue.sketch], clue.id).toBeTruthy();
-      const all = [...clue.states, ...(clue.sometimes ?? [])];
+      const all = [...clue.states, ...clue.sometimes];
       expect(new Set(all).size, clue.id).toBe(all.length);
-    }
-  });
-
-  test('every comparison explains each of its states', () => {
-    for (const locale of LOCALES) {
-      const texts = getContent(locale).street.lookalikes;
-      for (const { id, states } of LOOKALIKES) {
-        expect(Object.keys(texts[id].states).sort()).toEqual([...states].sort());
-      }
     }
   });
 });
 
 describe.each(LOCALES)('content in %s', (locale) => {
+  // Facts and their wording are matched when the database is read; lists have no facts to match.
+  test('lists are as long as in the other languages', () => {
+    const lengths = (of: Locale) => {
+      const { about, street } = getContent(of);
+      const { history, mixups, civics, flag, nature, daily } = about;
+      return [history, mixups, civics, flag, nature, daily, street.order].map((list) => list.length);
+    };
+    expect(lengths(locale)).toEqual(lengths(DEFAULT_LOCALE));
+    expect(Math.min(...lengths(locale))).toBeGreaterThan(0);
+  });
+
   test('quiz questions have three different wrong answers', () => {
     for (const { question, answer, wrong } of getContent(locale).about.civics) {
       expect(new Set([answer, ...wrong]).size, question).toBe(4);
@@ -110,11 +114,25 @@ test('every state has a road marker and a photo with a credit for its licence', 
   for (const code of CODES) {
     expect(existsSync(`public/shields/${code}.webp`), code).toBe(true);
     expect(existsSync(`src/assets/photos/${code}.jpg`), code).toBe(true);
-    const { author, license, page, caption } = photos[code];
-    expect(
-      author && caption.az && page.startsWith('https://commons.wikimedia.org/wiki/File:'),
-      code,
-    ).toBeTruthy();
+    const { author = '', license = '', page = '' } = photos[code] ?? {};
+    expect(author && page.startsWith('https://commons.wikimedia.org/wiki/File:'), code).toBeTruthy();
     if (license !== 'Public domain') expect(licenseUrl(license), code).toBeTruthy();
   }
+});
+
+describe('database', () => {
+  const client = new Database(DB_FILE, { readonly: true });
+  const tables = (db: Database.Database) =>
+    db.prepare("select name, sql from sqlite_master where name not like 'sqlite_%' order by name").all();
+
+  test('is intact', () => {
+    expect(client.pragma('integrity_check', { simple: true })).toBe('ok');
+    expect(client.pragma('foreign_key_check')).toEqual([]);
+  });
+
+  test('has the tables its migrations create', () => {
+    const fresh = new Database(':memory:');
+    migrate(drizzle({ client: fresh }), { migrationsFolder: 'db/migrations' });
+    expect(tables(client)).toEqual(tables(fresh));
+  });
 });

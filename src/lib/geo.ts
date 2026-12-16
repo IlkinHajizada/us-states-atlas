@@ -1,25 +1,20 @@
 import geo from '@/data/geo.json';
-import sightPoints from '@/data/sight-points.json';
-import type { SightId } from '@/data/sights';
-import type { MapCode } from '@/data/types';
+import type { MapCode, Point } from '@/data/types';
 
 /**
  * Map geometry in a 975×610 Albers USA projection (us-atlas).
  * Outlines live in shapes.json and are served once as /us-map.svg, so scripts stay small.
  */
-export type Point = readonly [number, number];
 export type ViewBox = readonly [x: number, y: number, width: number, height: number];
 
 export interface Geometry {
   /** left, top, right, bottom */
   box: readonly [number, number, number, number];
   center: Point;
-  capital: Point;
   neighbors: MapCode[];
 }
 
 export const GEO = geo as unknown as Record<MapCode, Geometry>;
-export const SIGHT_POINTS = sightPoints as unknown as Record<SightId, Point>;
 export const MAP_CODES = Object.keys(GEO) as MapCode[];
 
 /** The whole country with room for the small-state callouts. */

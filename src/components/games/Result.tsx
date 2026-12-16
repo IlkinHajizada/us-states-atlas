@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import type { Locale } from '@/config/locales';
-import { STATES } from '@/data/states';
-import type { Content } from '@/i18n';
+import { STATES } from '@/data/atlas';
+import type { Content } from '@/i18n/types';
 import { pagePath } from '@/i18n/routes';
+import { textOf } from '@/lib/names';
 import { completeStop, saveBest } from '@/lib/progress';
 import { PASS_PERCENT, type Question, type QuizId } from '@/lib/quiz';
 import { Plate } from '../state/Plate';
@@ -34,7 +35,7 @@ export function Result({ quiz, session, summary, content, locale, onAgain, onRed
 
   const heading =
     stop && passed
-      ? t.stopDone(content.about.stops[stop].name)
+      ? t.stopDone(textOf(content.about.stops, stop).name)
       : percent === 100
         ? t.perfect
         : passed

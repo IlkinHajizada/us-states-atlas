@@ -1,7 +1,7 @@
 ---
 import { Font } from 'astro:assets';
 import { PUBLIC_ADSENSE_CLIENT, PUBLIC_SUPPORT_URL } from 'astro:env/client';
-import { LOCALE_INFO, type Locale } from '@/config/locales';
+import { FALLBACK_LOCALE, LOCALE_INFO, LOCALES, type Locale } from '@/config/locales';
 import { getContent } from '@/i18n';
 import { pagePath, type PageId } from '@/i18n/routes';
 import { MAP_SPRITE } from '@/lib/geo';
@@ -16,16 +16,24 @@ interface Props {
   locale: Locale;
   /** Section shown as current in the navigation. */
   page?: PageId;
+  /** This page's address in another language. Needed when it is not simply `page`. */
+  path?: (locale: Locale) => string;
   title: string;
   description: string;
   noindex?: boolean;
 }
 
 const { locale, page, title, description, noindex = false } = Astro.props;
+const path = Astro.props.path ?? ((other: Locale) => pagePath(other, page ?? 'home'));
+const absolute = (address: string) => new URL(address, Astro.site).href;
 const { ui } = getContent(locale);
 const NAV: PageId[] = ['home', 'states', 'route', 'games', 'street', 'about', 'plates'];
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const image = new URL('/og.png', Astro.site).href;
+const canonical = absolute(path(locale));
+const image = absolute(`/og/${locale}.png`);
+// Cyrillic text needs its own font file; nobody else should wait for it.
+const fontParts = (locale === 'ru' ? ['cyrillic', 'latin'] : ['latin', 'latin-ext']).map((subset) => ({
+  subset,
+}));
 const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
 ---
 
@@ -36,9 +44,20 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} | {ui.site.name}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        {LOCALES.map((other) => (
+          <link rel="alternate" hreflang={other} href={absolute(path(other))} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={absolute(path(FALLBACK_LOCALE))} />
+      </>
+    )}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={ui.site.name} />
+    <meta property="og:locale" content={LOCALE_INFO[locale].openGraph} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -47,8 +66,8 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
     <meta name="theme-color" content="#00573f" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={MAP_SPRITE} as="image" type="image/svg+xml" />
-    <Font cssVariable="--font-body" preload />
-    <Font cssVariable="--font-plate" preload />
+    <Font cssVariable="--font-body" preload={fontParts} />
+    <Font cssVariable="--font-plate" preload={[{ subset: 'latin' }]} />
     {ads && (
       <script
         is:inline
@@ -68,9 +87,29 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
         <a class="brand" href={pagePath(locale, 'home')}>
           {ui.site.name}
         </a>
-        <a class="counter" href={pagePath(locale, 'plates')}>
-          <b data-plate-count>0</b> / 50 {ui.site.plates}
+        <a class="counter" href={pagePath(locale, 'plates')} aria-label={ui.pages.plates.nav}>
+          <b data-plate-count>0</b> / 50 <span>{ui.site.plates}</span>
         </a>
+        <details class="languages">
+          <summary aria-label={`${ui.site.language}: ${LOCALE_INFO[locale].label}`}>
+            {locale.toUpperCase()}
+          </summary>
+          <ul>
+            {LOCALES.map((other) => (
+              <li>
+                <a
+                  href={path(other)}
+                  hreflang={other}
+                  lang={other}
+                  data-language={other}
+                  aria-current={other === locale ? 'true' : undefined}
+                >
+                  {LOCALE_INFO[other].label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
       <nav class="scroll" aria-label={ui.site.nav}>
         {NAV.map((id) => (
@@ -104,8 +143,24 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
         )}
       </ul>
     </footer>
+    <div class="language-hint" data-language-hint hidden>
+      {LOCALES.filter((other) => other !== locale).map((other) => (
+        <a href={path(other)} hreflang={other} lang={other} data-language={other} hidden>
+          {getContent(other).ui.site.alsoHere}
+        </a>
+      ))}
+      <button type="button" data-language={locale} aria-label={ui.site.close}>
+        ×
+      </button>
+    </div>
     <script>
+      import type { Locale } from '@/config/locales';
+      import { loadContent } from '@/i18n/client';
+      import '@/lib/language';
       import { getProgress, onProgress, ownedPlates } from '@/lib/progress';
+
+      // Starts the download early; the interactive parts of the page wait for it.
+      void loadContent(document.documentElement.lang as Locale);
 
       const counter = document.querySelector('[data-plate-count]');
       const update = () => {

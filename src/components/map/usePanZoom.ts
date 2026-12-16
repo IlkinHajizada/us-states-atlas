@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { clampView, HOME, zoomView, type Point, type ViewBox } from '@/lib/geo';
+import type { Point } from '@/data/types';
+import { clampView, HOME, zoomView, type ViewBox } from '@/lib/geo';
 
 const DRAG_THRESHOLD = 7;
 const DURATION = 380;

@@ -3,6 +3,7 @@ const decimal = (n: number, places = 1) => String(+n.toFixed(places)).replace('.
 const ENDINGS = ['', 'ci', 'ci', 'cü', 'cü', 'ci', 'cı', 'ci', 'ci', 'cu'];
 const TENS = ['', 'cu', 'ci', 'cu', 'cı', 'ci'];
 const ordinal = (n: number) => `${n}-${n % 10 ? ENDINGS[n % 10] : TENS[n / 10]}`;
+const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek'];
 const AZERBAIJAN_KM2 = 86_600;
 
 const ui = {
@@ -10,7 +11,9 @@ const ui = {
     digits,
     decimal,
     ordinal,
-    months: ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek'],
+    /** `month` counts from 0. */
+    date: (day: number, month: number) => `${day} ${MONTHS[month]}`,
+    area: (km2: number) => `${digits(km2)} km²`,
   },
 
   site: {
@@ -18,6 +21,9 @@ const ui = {
     tagline: '50 ştatı xəritədə öyrən, oyunla yoxla, küçədən tanı.',
     skip: 'Əsas məzmuna keç',
     nav: 'Bölmələr',
+    language: 'Dil',
+    alsoHere: 'Bu səhifə Azərbaycan dilində də var',
+    close: 'Bağla',
     plates: 'nömrə',
     footer:
       'Əhali: ABŞ siyahıyaalması, 2020. Sahə: ABŞ Siyahıyaalma Bürosu, su sahələri ilə birlikdə. Seçici səsləri: 2024 və 2028-ci il seçkiləri üçün. Nəticələrin yalnız bu brauzerdə saxlanılır.',
@@ -296,7 +302,7 @@ const ui = {
       another: 'Başqa marşrut',
       fresh: 'Yeni marşrut',
       notNeighbors: (a: string, b: string) => `${a} ilə ${b} həmsərhəd deyil.`,
-      now: (name: string, local: string) => `İndi ${name} ştatındasan (${local}).`,
+      now: (name: string, local?: string) => `İndi ${name} ştatındasan${local ? ` (${local})` : ''}.`,
       shortest: 'Çatdın, həm də ən qısa yolla!',
       arrived: (path: string[]) => `Çatdın! Daha qısa yol: ${path.join(' → ')}.`,
     },
@@ -315,7 +321,15 @@ const ui = {
   street: {
     heading: 'Küçədə nə görürsən?',
     lead: 'OpenGuesser və ya GeoGuessr-də ABŞ düşəndə gördüyün detalları seç, uyğun gəlməyən ştatlar sönəcək. Bunlar tipik əlamətlərdir, istisnalar olur, ona görə ən azı iki detal tut.',
-    groups: 'İpucu qrupu',
+    groupsLabel: 'İpucu qrupu',
+    groups: {
+      nature: 'Təbiət',
+      road: 'Yol',
+      signs: 'Dirək və nişanlar',
+      buildings: 'Evlər',
+      plates: 'Maşın nömrəsi',
+      stores: 'Mağazalar',
+    },
     empty: 'Siyahıdan küçədə gördüyünü seç. Xəritədə yalnız uyğun ştatlar yanacaq.',
     matches: (n: number) => `${n} ştat uyğundur`,
     noMatch: 'Hamısı birlikdə heç bir ştat üçün tipik deyil',
@@ -325,32 +339,6 @@ const ui = {
     remove: (title: string) => `Sil: ${title}`,
     clear: 'Hamısını təmizlə',
     orderHeading: 'Raundda bu ardıcıllıqla bax',
-    order: [
-      {
-        title: 'Kanada deyil ki?',
-        text: 'ABŞ-da «SPEED LIMIT» yazılır və mil/saatdır. Kanadada «MAXIMUM» yazılır və km/saatdır. ABŞ-ın üçbucaq nişanında «YIELD» sözü olur.',
-      },
-      {
-        title: 'Yol nişanını tap.',
-        text: 'Hər ştatın öz forması var, bu ən dəqiq ipucudur. Yol ayrıclarına və böyük yola tərəf get.',
-      },
-      {
-        title: 'Maşınların önünə bax.',
-        text: 'Bir neçəsində ön nömrə yoxdursa, siyahı 50-dən 22-yə düşür.',
-      },
-      {
-        title: 'Torpaq və bitki.',
-        text: 'Qırmızı torpaq və şam cənubdur, boz kol qərbdir, daş hasar Yeni İngiltərədir.',
-      },
-      {
-        title: 'Dirəklər və dirəkciklər.',
-        text: 'Kaliforniyanın üç sarı zolağı, Viskonsinin narıncı lövhəsi tək baxışla cavab verir.',
-      },
-      {
-        title: 'Günəş və yol nömrəsi.',
-        text: 'Cüt nömrəli Interstate şərq-qərb, tək nömrəli şimal-cənub istiqamətindədir. Kiçik nömrələr cənubda və qərbdədir.',
-      },
-    ],
     lookalikes: 'Oxşar ştatları ayır',
     markers: '50 ştatın yol nişanı',
     markersLead: 'Nişana toxun, həmin ştatın bütün küçə əlamətləri açılsın.',
@@ -361,16 +349,6 @@ const ui = {
     flag: {
       alt: 'ABŞ bayrağı',
       heading: 'Bayrağı oxu: 13 koloniya, 50 ştat',
-      facts: [
-        ['13', 'zolaq: 1776-cı ildə müstəqillik elan edən ilk koloniyalar'],
-        ['50', 'ulduz: bugünkü ştatlar, sonuncusu 1959-cu ildə Havay'],
-        ['1', 'federal dairə: paytaxt Washington, D.C., heç bir ştata daxil deyil'],
-        [
-          '5',
-          'əhalisi olan ərazi: Puerto-Riko, Quam, Virgin adaları, Amerika Samoası, Şimali Marian adaları',
-        ],
-        ['331', 'milyon əhali (2020-ci il siyahıyaalması)'],
-      ] as [string, string][],
     },
     power: {
       heading: 'Hakimiyyət üç yerə bölünüb',
@@ -397,13 +375,6 @@ const ui = {
       heading: 'Ən böyüklər və ən kiçiklər',
       population: 'Əhali, milyon (2020)',
       area: 'Sahə, min km²',
-      nature: [
-        ['Ən hündür', 'Denali, 6190 m, Alyaska'],
-        ['Ən alçaq', 'Ölüm vadisi, dəniz səviyyəsindən 86 m aşağı, Kaliforniya'],
-        ['Ən uzun çay', 'Missuri, təxminən 3770 km'],
-        ['Ən dərin göl', 'Crater Lake, 594 m, Oreqon'],
-        ['Ən kiçik ştat', 'Rod-Aylend, 4 min km², Azərbaycandan təxminən 22 dəfə kiçik'],
-      ] as [string, string][],
     },
     holidays: {
       heading: 'Federal bayramlar',
@@ -423,13 +394,6 @@ const ui = {
     },
     daily: {
       heading: 'Gündəlik həyat',
-      items: [
-        ['911', 'təcili yardım, polis və yanğın üçün tək nömrədir.'],
-        ['Tarix ay/gün/il', 'yazılır: 07/04 iyulun 4-dür, aprelin 7-si yox.'],
-        ['Çaypulu', 'restoranda adətən hesabın 15–20%-dir.'],
-        ['Qiymətə vergi daxil deyil:', 'satış vergisi kassada əlavə olunur və ştatdan ştata dəyişir.'],
-        ['Qanunlar ştatdan asılıdır:', 'vergi, sürücülük və yaş məhdudiyyətləri fərqli ola bilər.'],
-      ] as [string, string][],
     },
     mixups: 'Bunları qarışdırma',
     notCapital: {
@@ -482,7 +446,7 @@ const ui = {
     sections: [
       {
         title: 'Nə saxlanılır',
-        text: 'Oyun nəticələrin, bağladığın dayanacaqlar və qazandığın nömrələr yalnız sənin brauzerində (localStorage) qalır. Onlar heç bir serverə göndərilmir. «Nömrələrim» səhifəsində hamısını silə bilərsən.',
+        text: 'Oyun nəticələrin, bağladığın dayanacaqlar, qazandığın nömrələr və seçdiyin dil yalnız sənin brauzerində (localStorage) qalır. Onlar heç bir serverə göndərilmir. Nəticələri «Nömrələrim» səhifəsində silə bilərsən.',
       },
       {
         title: 'Nə saxlanılmır',

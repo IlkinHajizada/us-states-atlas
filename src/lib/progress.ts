@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { StopId } from '@/data/regions';
-import { CODES } from '@/data/states';
-import { isStateCode, type StateCode } from '@/data/types';
+import { CODES } from '@/data/atlas';
+import { isStateCode, type StateCode, type StopId } from '@/data/types';
 import type { GameId } from '@/i18n/routes';
 
 /** What the visitor has learned. Stored only in this browser. */

@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { CODES, STATES } from '../../src/data/states';
+import { LOCALES, type Locale } from '../../src/config/locales';
+import { openDb } from '../../src/db/connection';
+import { readFacts } from '../../src/db/queries';
 
 const PAGES = [
   '/',
@@ -17,6 +19,18 @@ const PAGES = [
   '/mexfilik/',
 ];
 
+/** The site's name and the button that starts a game. */
+const WORDS: Record<Locale, { name: string; start: string }> = {
+  az: { name: 'ABŞ yol atlası', start: 'Başla' },
+  en: { name: 'US Road Atlas', start: 'Start' },
+  tr: { name: 'ABD yol atlası', start: 'Başla' },
+  ru: { name: 'Дорожный атлас США', start: 'Начать' },
+};
+
+const db = openDb();
+const { states: STATES } = readFacts(db);
+db.close();
+const CODES = Object.keys(STATES) as (keyof typeof STATES)[];
 const codeOf = (name: string) => CODES.find((code) => STATES[code].name === name);
 
 /** Fails the test on script errors and on files that do not load. */
@@ -33,16 +47,21 @@ const pick = (page: Page, code: string) =>
   page.locator(`.map .state[data-code="${code}"]`).dispatchEvent('click');
 
 for (const path of PAGES) {
-  test(`${path} loads cleanly and fits the screen`, async ({ page }) => {
-    const problems = watch(page);
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toHaveCount(1);
-    expect(await page.title()).toContain('ABŞ yol atlası');
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-    expect(problems).toEqual([]);
-  });
+  for (const locale of LOCALES) {
+    test(`${path} in ${locale} loads cleanly and fits the screen`, async ({ page }) => {
+      const problems = watch(page);
+      await page.goto(path);
+      const address = await page.locator(`link[rel="alternate"][hreflang="${locale}"]`).getAttribute('href');
+      await page.goto(new URL(address ?? '').pathname);
+      await page.waitForLoadState('networkidle');
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await expect(page.locator('h1')).toHaveCount(1);
+      expect(await page.title()).toContain(WORDS[locale].name);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      expect(problems).toEqual([]);
+    });
+  }
 }
 
 for (const path of PAGES) {
@@ -102,13 +121,24 @@ test('finding all states of a learning stop closes it and earns plates', async (
   await expect(page.locator('[data-plate-count]')).toHaveText('4');
 });
 
-const QUIZZES = ['stati-tap', 'adini-de', 'paytaxtlar', 'siluet', 'qarisiq', 'viktorina', 'haradayam'];
-for (const slug of QUIZZES) {
-  test(`${slug} can be played to the end`, async ({ page }) => {
+const QUIZZES: [path: string, locale: Locale][] = [
+  ['/oyunlar/stati-tap/', 'az'],
+  ['/oyunlar/adini-de/', 'az'],
+  ['/oyunlar/paytaxtlar/', 'az'],
+  ['/oyunlar/siluet/', 'az'],
+  ['/oyunlar/qarisiq/', 'az'],
+  ['/oyunlar/viktorina/', 'az'],
+  ['/oyunlar/haradayam/', 'az'],
+  ['/en/games/where-am-i/', 'en'],
+  ['/tr/oyunlar/karisik/', 'tr'],
+  ['/ru/igry/viktorina/', 'ru'],
+];
+for (const [path, locale] of QUIZZES) {
+  test(`${path} can be played to the end`, async ({ page }) => {
     const problems = watch(page);
-    await page.goto(`/oyunlar/${slug}/`);
+    await page.goto(path);
     await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Başla' }).click();
+    await page.getByRole('button', { name: WORDS[locale].start }).click();
     for (let i = 0; i < 10; i++) {
       await expect(page.locator('.stats')).toContainText(`${i + 1} / 10`);
       const next = page.locator('.feedback .btn');
@@ -158,8 +188,35 @@ test('the street detector narrows the map down', async ({ page }) => {
   await expect(page.locator('.matches a')).toHaveText('California');
 });
 
-test('an unknown address gets the 404 page', async ({ page }) => {
+test('the language menu opens the same page and remembers the choice', async ({ page }) => {
+  await page.goto('/statlar/texas/');
+  // The test browser is in English, so the page offers its English version.
+  const hint = page.locator('[data-language-hint]');
+  await expect(hint.getByRole('link')).toHaveText('This page is available in English');
+  await page.locator('.languages summary').click();
+  await page.locator('.languages').getByRole('link', { name: 'Русский' }).click();
+  await expect(page).toHaveURL('/ru/shtaty/texas/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Texas');
+  await page.goto('/');
+  await expect(page.locator('.languages summary')).toBeVisible();
+  await expect(hint).toBeHidden();
+});
+
+test('the language menu keeps the state chosen on the map', async ({ page }) => {
+  await page.goto('/#UT');
+  await expect(page.locator('#kart h2')).toContainText('Utah');
+  await page.locator('.languages summary').click();
+  await page.locator('.languages').getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL('/en/#UT');
+  await expect(page.locator('#kart h2')).toContainText('Utah');
+});
+
+test('an unknown address gets the 404 page in every language', async ({ page }) => {
   const response = await page.goto('/yoxdur/');
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bu yol heç yerə çıxmır');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('404');
+  await expect(page.locator('main')).toContainText('Bu yol heç yerə çıxmır');
+  for (const home of ['/', '/en/', '/tr/', '/ru/']) {
+    await expect(page.locator(`main a[href="${home}"]`)).toBeVisible();
+  }
 });

@@ -1,0 +1,2 @@
+# The content database: compare versions with sqldiff, never as text.
+*.db binary

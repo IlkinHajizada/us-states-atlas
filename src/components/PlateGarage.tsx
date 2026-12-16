@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { CODES, STATES } from '@/data/states';
-import { getContent } from '@/i18n';
+import { CODES, STATES } from '@/data/atlas';
+import { useContent } from '@/i18n/client';
 import { gamePath, statePath } from '@/i18n/routes';
 import { hasSkill, ownedPlates, ownsPlate, resetProgress, useProgress } from '@/lib/progress';
 import { Plate } from './state/Plate';
 
 export default function PlateGarage({ locale }: { locale: Locale }) {
-  const { ui } = getContent(locale);
+  const { ui } = useContent(locale);
   const t = ui.plates;
   const progress = useProgress();
   const [confirming, setConfirming] = useState(false);

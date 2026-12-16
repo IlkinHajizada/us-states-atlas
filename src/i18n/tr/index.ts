@@ -1,0 +1,5 @@
+import texts from 'virtual:atlas/texts/tr';
+import type { Content } from '../types';
+import ui from './ui';
+
+export default { ui, ...texts } satisfies Content;

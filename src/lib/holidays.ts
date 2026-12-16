@@ -1,4 +1,5 @@
-import { HOLIDAYS, type HolidayRule } from '@/data/holidays';
+import { HOLIDAYS } from '@/data/atlas';
+import type { HolidayRule } from '@/data/types';
 
 export function holidayDate(year: number, rule: HolidayRule): Date {
   if ('day' in rule) return new Date(year, rule.month - 1, rule.day);

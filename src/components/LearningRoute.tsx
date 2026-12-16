@@ -1,24 +1,21 @@
 import { useEffect, useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { STOPS } from '@/data/regions';
-import { STATES } from '@/data/states';
-import type { MapCode, StateCode } from '@/data/types';
-import { getContent } from '@/i18n';
+import { STATES, STOPS } from '@/data/atlas';
+import type { MapCode, StateCode, StateGroup } from '@/data/types';
+import { useContent } from '@/i18n/client';
 import { gamePath } from '@/i18n/routes';
 import { LAND_DIM, stateColor } from '@/lib/colors';
 import { fitStates, HOME } from '@/lib/geo';
-import { localName } from '@/lib/names';
+import { localName, textOf } from '@/lib/names';
 import { getProgress, useProgress } from '@/lib/progress';
 import { UsMap } from './map/UsMap';
 import { Plate } from './state/Plate';
 import { SpeakButton } from './state/SpeakButton';
 
-const VIEWS = STOPS.map(({ states }) =>
-  (states as readonly StateCode[]).includes('AK') ? HOME : fitStates(states, 34, 260),
-);
+const VIEWS = STOPS.map(({ states }) => (states.includes('AK') ? HOME : fitStates(states, 34, 260)));
 
 export default function LearningRoute({ locale }: { locale: Locale }) {
-  const { ui, states: texts, about } = getContent(locale);
+  const { ui, states: texts, about } = useContent(locale);
   const t = ui.route;
   const progress = useProgress();
   const [position, setPosition] = useState({ stop: 0, card: 0 });
@@ -30,8 +27,8 @@ export default function LearningRoute({ locale }: { locale: Locale }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const stop = STOPS[position.stop] ?? STOPS[0];
-  const codes: readonly StateCode[] = stop.states;
+  const stop = (STOPS[position.stop] ?? STOPS[0]) as StateGroup;
+  const codes = stop.states;
   const code = codes[position.card] ?? (codes[0] as StateCode);
   const state = STATES[code];
   const last = position.card === codes.length - 1;
@@ -58,7 +55,7 @@ export default function LearningRoute({ locale }: { locale: Locale }) {
                 onClick={() => setPosition({ stop: i, card: 0 })}
               >
                 <b>{done ? '✓' : states.length}</b>
-                {about.stops[id].name}
+                {textOf(about.stops, id).name}
                 {done && <span className="visually-hidden"> ({t.done})</span>}
               </button>
             </li>
@@ -76,7 +73,7 @@ export default function LearningRoute({ locale }: { locale: Locale }) {
         />
         <div className="card" aria-live="polite">
           <p className="soft">
-            {about.stops[stop.id].text}{' '}
+            {textOf(about.stops, stop.id).text}{' '}
             <span className="nowrap">{t.card(position.card + 1, codes.length)}</span>
           </p>
           <Plate code={code} />

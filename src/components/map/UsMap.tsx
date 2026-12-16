@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { MapCode } from '@/data/types';
-import type { UiTexts } from '@/i18n';
+import type { UiTexts } from '@/i18n/types';
 import { CALLOUTS, GEO, HOME, labelPoint, MAP_CODES, shapeRef, sizeOf, type ViewBox } from '@/lib/geo';
 import { usePanZoom } from './usePanZoom';
 

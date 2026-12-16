@@ -1,31 +1,31 @@
-import type { ClueGroup, ClueId, LookalikeId } from '@/data/clues';
-import type { HolidayId } from '@/data/holidays';
-import type { StopId } from '@/data/regions';
-import type { SightId } from '@/data/sights';
 import type { StateCode } from '@/data/types';
+import type azUi from './az/ui';
+
+/** A short fact: a title and the text after it. */
+export interface Note {
+  title: string;
+  text: string;
+}
 
 export type StateTexts = Record<
   StateCode,
   {
-    /** The state's name in this language. The English name is in src/data/states.ts. */
+    /** The state's name in this language. The English name is in STATES. */
     name: string;
     nickname: string;
     fact: string;
-    /** A trick for remembering the state. */
     hook: string;
-    /** What the roadside usually looks like. */
     landscape: string;
-    /** What the state route marker looks like. */
     marker: string;
-    /** What the standard plate looks like from a distance. */
     plate: string;
   }
 >;
 
 export interface StreetTexts {
-  groups: Record<ClueGroup, string>;
-  clues: Record<ClueId, { title: string; detail: string }>;
-  lookalikes: Record<LookalikeId, { title: string; tip: string; states: Partial<Record<StateCode, string>> }>;
+  clues: Record<string, { title: string; detail: string }>;
+  lookalikes: Record<string, { title: string; tip: string; states: Partial<Record<StateCode, string>> }>;
+  /** What to look at first during a round. */
+  order: Note[];
 }
 
 export interface CivicsQuestion {
@@ -36,10 +36,27 @@ export interface CivicsQuestion {
 }
 
 export interface AboutTexts {
-  sights: Record<SightId, { name: string; text: string }>;
-  stops: Record<StopId, { name: string; text: string }>;
-  holidays: Record<HolidayId, string>;
+  sights: Record<string, { name: string; text: string }>;
+  stops: Record<string, { name: string; text: string }>;
+  holidays: Record<string, string>;
   history: { year: number; text: string }[];
   mixups: { a: string; b: string; text: string }[];
   civics: CivicsQuestion[];
+  flag: Note[];
+  nature: Note[];
+  daily: Note[];
+}
+
+/** One language's texts from the database. */
+export interface DbTexts {
+  states: StateTexts;
+  street: StreetTexts;
+  about: AboutTexts;
+}
+
+/** Interface wording. Azerbaijani is the source language: the others must provide the same keys. */
+export type UiTexts = typeof azUi;
+
+export interface Content extends DbTexts {
+  ui: UiTexts;
 }

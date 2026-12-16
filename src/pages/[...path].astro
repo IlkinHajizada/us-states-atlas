@@ -1,0 +1,56 @@
+---
+/** Every page in every language. Addresses come from src/i18n/routes.ts. */
+import { LOCALES, type Locale } from '@/config/locales';
+import { CODES } from '@/data/atlas';
+import type { StateCode } from '@/data/types';
+import { GAME_IDS, gamePath, PAGE_IDS, pagePath, statePath, type GameId, type PageId } from '@/i18n/routes';
+import About from '@/views/About.astro';
+import Game from '@/views/Game.astro';
+import Games from '@/views/Games.astro';
+import Home from '@/views/Home.astro';
+import Plates from '@/views/Plates.astro';
+import Privacy from '@/views/Privacy.astro';
+import Route from '@/views/Route.astro';
+import Sources from '@/views/Sources.astro';
+import StateList from '@/views/StateList.astro';
+import StatePage from '@/views/StatePage.astro';
+import Street from '@/views/Street.astro';
+
+interface Props {
+  locale: Locale;
+  page?: PageId;
+  code?: StateCode;
+  game?: GameId;
+}
+
+export function getStaticPaths() {
+  const at = (path: string, props: Props) => ({
+    params: { path: path.replace(/^\/|\/$/g, '') || undefined },
+    props,
+  });
+  return LOCALES.flatMap((locale) => [
+    ...PAGE_IDS.map((page) => at(pagePath(locale, page), { locale, page })),
+    ...CODES.map((code) => at(statePath(locale, code), { locale, code })),
+    ...GAME_IDS.map((game) => at(gamePath(locale, game), { locale, game })),
+  ]);
+}
+
+const VIEWS = {
+  home: Home,
+  states: StateList,
+  route: Route,
+  games: Games,
+  street: Street,
+  about: About,
+  plates: Plates,
+  sources: Sources,
+  privacy: Privacy,
+} satisfies Record<PageId, unknown>;
+
+const { locale, page, code, game } = Astro.props;
+const View = page && VIEWS[page];
+---
+
+{View && <View locale={locale} />}
+{code && <StatePage locale={locale} code={code} />}
+{game && <Game locale={locale} game={game} />}

@@ -1,7 +1,8 @@
 import { defineConfig, envField, fontProviders } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
-import { DEFAULT_LOCALE, LOCALES } from './src/config/locales';
+import { DEFAULT_LOCALE, LOCALES } from './src/config/locales.ts';
+import { atlasDb } from './src/db/plugin.ts';
 
 // Set SITE_URL in the host's build settings. It feeds canonical links, the sitemap and robots.txt.
 const site = process.env.SITE_URL || 'http://localhost:4321';
@@ -24,7 +25,7 @@ export default defineConfig({
       cssVariable: '--font-body',
       weights: [400, 600, 700, 800],
       styles: ['normal'],
-      subsets: ['latin', 'latin-ext'],
+      subsets: ['latin', 'latin-ext', 'cyrillic'],
       fallbacks: ['Segoe UI', 'system-ui', 'sans-serif'],
     },
     {
@@ -45,6 +46,7 @@ export default defineConfig({
     },
   },
   vite: {
+    plugins: [atlasDb()],
     // light-dark() and color-mix() need these versions anyway.
     build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'] },
   },

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { CODES, STATES } from '@/data/states';
+import { CODES, STATES } from '@/data/atlas';
 import type { MapCode, StateCode } from '@/data/types';
-import { getContent } from '@/i18n';
+import { useContent } from '@/i18n/client';
 import { ACCENT, LAND } from '@/lib/colors';
 import { labelPoint } from '@/lib/geo';
 import { neighborsOf, shortestPath } from '@/lib/graph';
+import { localName } from '@/lib/names';
 import { getProgress, saveBest } from '@/lib/progress';
 import { randomInt } from '@/lib/random';
 import { UsMap } from '../map/UsMap';
@@ -25,7 +26,7 @@ function randomRoute(): StateCode[] {
 
 /** Travel between two states by tapping neighbours, crossing as few borders as possible. */
 export default function RouteGame({ locale }: { locale: Locale }) {
-  const { ui, states: texts } = getContent(locale);
+  const { ui, states: texts } = useContent(locale);
   const t = ui.games.route;
   const [best, setBest] = useState<StateCode[]>(['CA', 'NV', 'UT', 'CO', 'KS', 'MO']);
   const [trip, setTrip] = useState<StateCode[]>(['CA']);
@@ -64,7 +65,7 @@ export default function RouteGame({ locale }: { locale: Locale }) {
       return setMessage(t.notNeighbors(STATES[code].name, STATES[here].name));
     }
     setTrip([...trip, code]);
-    if (code !== to) return setMessage(t.now(STATES[code].name, texts[code].name));
+    if (code !== to) return setMessage(t.now(STATES[code].name, localName(code, texts)));
     if (steps + 1 > shortest) return setMessage(t.arrived(best.map((c) => STATES[c].name)));
     saveBest('route', (getProgress().best.route ?? 0) + 1);
     setMessage(t.shortest);

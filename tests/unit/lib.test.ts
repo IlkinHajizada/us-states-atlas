@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CODES, STATES } from '@/data/states';
+import { CODES, STATES } from '@/data/atlas';
 import { getContent } from '@/i18n';
 import { clampView, fitStates, HOME, zoomView } from '@/lib/geo';
 import { borderDistance, shortestPath } from '@/lib/graph';
@@ -22,6 +22,15 @@ describe('search', () => {
     ['Las Vegas', 'NV'],
     ['calif', 'CA'],
   ])('%s → %s', (query, code) => expect(findState(query, states)).toBe(code));
+
+  test.each([
+    ['ru', 'Нью-Йорк', 'NY'],
+    ['ru', 'техас', 'TX'],
+    ['tr', 'Kaliforniya', 'CA'],
+    ['en', 'new mexico', 'NM'],
+  ] as const)('%s: %s → %s', (locale, query, code) =>
+    expect(findState(query, getContent(locale).states)).toBe(code),
+  );
 
   test('waits for more letters when several states fit', () => {
     expect(findState('new', states)).toBeUndefined();
@@ -164,4 +173,20 @@ test('Azerbaijani number formats', () => {
     '1-ci', '3-cü', '6-cı', '9-cu', '10-cu', '20-ci', '30-cu', '40-cı', '50-ci',
   ]); // prettier-ignore
   expect(ui.state.compareArea(STATES.RI.areaKm2)).toBe('Azərbaycandan 21,6 dəfə kiçikdir.');
+});
+
+test('English and Russian number formats', () => {
+  const en = getContent('en').ui.format;
+  expect([1, 2, 3, 11, 12, 13, 21, 50].map(en.ordinal)).toEqual([
+    '1st', '2nd', '3rd', '11th', '12th', '13th', '21st', '50th',
+  ]); // prettier-ignore
+  expect(en.digits(39538223)).toBe('39,538,223');
+  const ru = getContent('ru').ui.street;
+  expect([1, 2, 5, 11, 21].map(ru.matches)).toEqual([
+    expect.stringContaining('1 штат'),
+    expect.stringContaining('2 штата'),
+    expect.stringContaining('5 штатов'),
+    expect.stringContaining('11 штатов'),
+    expect.stringContaining('21 штат'),
+  ]);
 });

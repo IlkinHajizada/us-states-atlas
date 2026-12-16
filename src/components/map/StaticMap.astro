@@ -1,14 +1,15 @@
 ---
 /** A map without scripts: the country in one colour with some states highlighted. */
-import type { MapCode } from '@/data/types';
-import { GEO, HOME, MAP_CODES, shapeRef, starPoints, type ViewBox } from '@/lib/geo';
+import { STATES } from '@/data/atlas';
+import type { MapCode, StateCode } from '@/data/types';
+import { HOME, MAP_CODES, shapeRef, starPoints, type ViewBox } from '@/lib/geo';
 
 interface Props {
   colors: Partial<Record<MapCode, string>>;
   rest?: string;
   view?: ViewBox;
   /** Draw a star on the capital of these states. */
-  stars?: { code: MapCode; color: string; size: number }[];
+  stars?: { code: StateCode; color: string; size: number }[];
   label?: string;
   slice?: boolean;
 }
@@ -28,7 +29,7 @@ const codes = rest ? MAP_CODES : (Object.keys(colors) as MapCode[]);
     <use href={shapeRef(code)} class="state" style={`fill:${colors[code] ?? rest}`} />
   ))}
   {stars.map(({ code, color, size }) => (
-    <polygon points={starPoints(GEO[code].capital[0], GEO[code].capital[1], size)} fill={color} />
+    <polygon points={starPoints(...STATES[code].capitalPoint, size)} fill={color} />
   ))}
   <slot />
 </svg>

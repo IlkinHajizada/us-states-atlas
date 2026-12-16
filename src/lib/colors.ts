@@ -1,4 +1,4 @@
-import { STATES } from '@/data/states';
+import { STATES } from '@/data/atlas';
 import type { MapCode, RegionId, TimeZoneId } from '@/data/types';
 
 /** Map colours as CSS variables; values are in src/styles/tokens.css. */

@@ -4,8 +4,9 @@ import hooks from 'eslint-plugin-react-hooks';
 import ts from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/', '.astro/', 'test-results/', 'playwright-report/'] },
+  { ignores: ['dist/', '.astro/', 'test-results/', 'playwright-report/', '.github/'] },
   ...ts.configs.recommended,
   ...astro.configs.recommended,
+  { rules: { '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }] } },
   { files: ['**/*.tsx', '**/*.ts'], extends: [hooks.configs.flat['recommended-latest']] },
 );

@@ -3,7 +3,7 @@ import type { Locale } from '@/config/locales';
 import AdSlot from '@/components/AdSlot.astro';
 import Holidays from '@/components/about/Holidays';
 import UnitConverter from '@/components/about/UnitConverter';
-import { CODES, STATES } from '@/data/states';
+import { CODES, STATES } from '@/data/atlas';
 import type { StateCode } from '@/data/types';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
@@ -67,7 +67,7 @@ const majority = (320 * 270) / 538;
     <div>
       <h2>{t.flag.heading}</h2>
       <ul class="numbers">
-        {t.flag.facts.map(([number, text]) => (
+        {about.flag.map(({ title: number, text }) => (
           <li>
             <b>{number}</b>
             <span>{text}</span>
@@ -161,9 +161,9 @@ const majority = (320 * 270) / 538;
         </div>
       ))}
       <ul class="nature">
-        {t.records.nature.map(([name, text]) => (
+        {about.nature.map(({ title, text }) => (
           <li>
-            <b>{name}:</b> {text}
+            <b>{title}:</b> {text}
           </li>
         ))}
       </ul>
@@ -182,9 +182,9 @@ const majority = (320 * 270) / 538;
     <div>
       <h2>{t.daily.heading}</h2>
       <ul class="ruled">
-        {t.daily.items.map(([lead, text]) => (
+        {about.daily.map(({ title, text }) => (
           <li>
-            <b>{lead}</b> {text}
+            <b>{title}</b> {text}
           </li>
         ))}
       </ul>

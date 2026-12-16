@@ -1,22 +1,14 @@
 import type { Locale } from '@/config/locales';
-import azAbout from './az/about';
-import azStates from './az/states';
-import azStreet from './az/street';
-import azUi from './az/ui';
-import type { AboutTexts, StateTexts, StreetTexts } from './types';
+import az from './az';
+import en from './en';
+import ru from './ru';
+import tr from './tr';
+import type { Content } from './types';
 
-/** Azerbaijani is the source language: other languages must provide the same keys. */
-export type UiTexts = typeof azUi;
-
-export interface Content {
-  ui: UiTexts;
-  states: StateTexts;
-  street: StreetTexts;
-  about: AboutTexts;
-}
-
-const CONTENT: Record<Locale, Content> = {
-  az: { ui: azUi, states: azStates, street: azStreet, about: azAbout },
-};
+/**
+ * Every language at once, for .astro files and tests. React components use ./client,
+ * which downloads only the page's language.
+ */
+const CONTENT: Record<Locale, Content> = { az, en, tr, ru };
 
 export const getContent = (locale: Locale): Content => CONTENT[locale];

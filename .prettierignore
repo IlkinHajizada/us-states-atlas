@@ -2,4 +2,6 @@ dist/
 .astro/
 package-lock.json
 src/data/*.json
+db/
+.github/modernize/
 public/

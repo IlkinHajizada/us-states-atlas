@@ -1,9 +1,9 @@
-import type { ClueId } from '@/data/clues';
+import { STATES } from '@/data/atlas';
+import type { ClueId, StateCode } from '@/data/types';
 import { PLATES } from '@/data/plates';
 import { SKETCHES } from '@/data/sketches';
-import { STATES } from '@/data/states';
-import type { StateCode } from '@/data/types';
-import type { Content } from '@/i18n';
+import type { Content } from '@/i18n/types';
+import { textOf } from '@/lib/names';
 import { clueById, type Strength } from '@/lib/street';
 
 export function Marker({ code, size, alt }: { code: StateCode; size: number; alt: string }) {
@@ -19,7 +19,7 @@ export function Marker({ code, size, alt }: { code: StateCode; size: number; alt
   );
 }
 
-export function Sketch({ name }: { name: string | undefined }) {
+export function Sketch({ name }: { name: string | null }) {
   const drawing = name ? SKETCHES[name] : undefined;
   if (!drawing) return null;
   // The markup is a constant from src/data/sketches.ts.
@@ -44,7 +44,7 @@ export function BlurredPlate({ code }: { code: StateCode }) {
 }
 
 export function ClueText({ id, content, strength }: { id: ClueId; content: Content; strength?: Strength }) {
-  const { title, detail } = content.street.clues[id];
+  const { title, detail } = textOf(content.street.clues, id);
   const badge = strength && content.ui.streetCard.strength[strength];
   return (
     <>

@@ -8,7 +8,7 @@ import type { PhotoMap } from '@/components/games/types';
 import { PHOTO_CODES, photoOf } from '@/data/photos';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
-import { pagePath, type GameId } from '@/i18n/routes';
+import { gamePath, pagePath, type GameId } from '@/i18n/routes';
 
 interface Props {
   locale: Locale;
@@ -29,7 +29,13 @@ if (game === 'street') {
 }
 ---
 
-<Layout locale={locale} page="games" title={ui.games.pageTitle(title)} description={text}>
+<Layout
+  locale={locale}
+  page="games"
+  path={(other) => gamePath(other, game)}
+  title={ui.games.pageTitle(title)}
+  description={text}
+>
   <section class="stage">
     <p class="crumbs">
       <a href={pagePath(locale, 'games')}>{ui.games.back}</a>

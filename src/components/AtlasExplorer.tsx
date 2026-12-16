@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { REGION_IDS, TIME_ZONES } from '@/data/regions';
-import { SIGHTS, type SightId } from '@/data/sights';
-import { CODES, DC, STATES } from '@/data/states';
-import { isStateCode, type MapCode, type StateCode, type TimeZoneId } from '@/data/types';
+import { CODES, DC, SIGHTS, STATES } from '@/data/atlas';
+import {
+  isStateCode,
+  REGION_IDS,
+  TIME_ZONE_IDS,
+  type MapCode,
+  type SightId,
+  type StateCode,
+} from '@/data/types';
 import type { Locale } from '@/config/locales';
-import { getContent, type Content } from '@/i18n';
+import type { Content } from '@/i18n/types';
+import { useContent } from '@/i18n/client';
 import { statePath } from '@/i18n/routes';
 import { regionColor, stateColor, zoneColor } from '@/lib/colors';
-import { fitStates, GEO, HOME, SIGHT_POINTS, sizeOf, starPoints, type ViewBox } from '@/lib/geo';
+import { fitStates, HOME, sizeOf, starPoints, type ViewBox } from '@/lib/geo';
 import { neighborsOf } from '@/lib/graph';
-import { localName } from '@/lib/names';
+import { localName, textOf } from '@/lib/names';
 import { findState } from '@/lib/search';
-import { formatTime, useNow } from '@/lib/time';
+import { formatTime, formatWeekday, useNow } from '@/lib/time';
 import { UsMap } from './map/UsMap';
 import { Plate } from './state/Plate';
 import { SpeakButton } from './state/SpeakButton';
@@ -45,7 +51,7 @@ const populationColor = (code: MapCode) => {
 };
 
 export default function AtlasExplorer({ locale }: { locale: Locale }) {
-  const content = getContent(locale);
+  const content = useContent(locale);
   const { ui, states, about } = content;
   const t = ui.atlas;
   const [layer, setLayer] = useState<Layer>('regions');
@@ -109,8 +115,7 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
   const overlay = (units: number) => {
     if (layer === 'sights') {
       const r = 13 * Math.max(1, Math.min(1.7, units * 0.6));
-      return SIGHTS.map(({ id }) => {
-        const [x, y] = SIGHT_POINTS[id];
+      return SIGHTS.map(({ id, point: [x, y] }) => {
         return (
           <g key={id} className="sight" onClick={() => setSight(id)}>
             <circle cx={x} cy={y} r={r} fill={id === sight ? 'var(--yellow)' : '#6a3d1f'} />
@@ -120,7 +125,7 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
       });
     }
     if (chosen === 'DC' || sizeOf(chosen)[0] / units <= 60) return null;
-    const [x, y] = GEO[chosen].capital;
+    const [x, y] = STATES[chosen].capitalPoint;
     return <polygon className="capital" points={starPoints(x, y, 8 * units)} strokeWidth={1.4 * units} />;
   };
 
@@ -153,7 +158,7 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
           />
           <a className="to-card" href="#kart">
             {layer === 'sights' ? (
-              <b>{about.sights[sight].name}</b>
+              <b>{textOf(about.sights, sight).name}</b>
             ) : chosen === 'DC' ? (
               <b>{DC.name}</b>
             ) : (
@@ -216,7 +221,7 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
                     aria-pressed={id === sight}
                     onClick={() => setSight(id)}
                   >
-                    {about.sights[id].name}
+                    {textOf(about.sights, id).name}
                   </button>
                 ))}
               </div>
@@ -296,27 +301,23 @@ function RegionLegend({ ui }: { ui: Content['ui'] }) {
 function Clocks({ ui, locale }: { ui: Content['ui']; locale: Locale }) {
   const now = useNow();
   if (!now) return null;
-  const zones = Object.entries(TIME_ZONES) as [TimeZoneId, string][];
   return (
     <ul className="clocks">
-      {zones.map(([id, zone]) => (
+      {TIME_ZONE_IDS.map((id) => (
         <li key={id} style={{ '--color': zoneColor(id) } as CSSProperties}>
           <span>{ui.zones[id]}</span>
-          <b>{formatTime(now, zone)}</b>
-          <small>{weekday(now, locale, zone)}</small>
+          <b>{formatTime(now, id)}</b>
+          <small>{formatWeekday(now, locale, id)}</small>
         </li>
       ))}
       <li className="is-local">
         <span>{ui.atlas.yourTime}</span>
         <b>{formatTime(now)}</b>
-        <small>{weekday(now, locale)}</small>
+        <small>{formatWeekday(now, locale)}</small>
       </li>
     </ul>
   );
 }
-
-const weekday = (now: Date, locale: Locale, timeZone?: string) =>
-  new Intl.DateTimeFormat(locale, { weekday: 'long', ...(timeZone ? { timeZone } : {}) }).format(now);
 
 function Search({ content, onFind }: { content: Content; onFind: (code: StateCode) => void }) {
   const t = content.ui.atlas;
@@ -355,8 +356,9 @@ function SightCard({
   onOpen: (code: StateCode) => void;
 }) {
   const t = content.ui.atlas;
-  const { name, text } = content.about.sights[id];
+  const { name, text } = textOf(content.about.sights, id);
   const state = SIGHTS.find((s) => s.id === id)?.state;
+  const local = state && state !== 'DC' && localName(state, content.states);
   return (
     <>
       <h2 className="card-title">{name}</h2>
@@ -364,7 +366,8 @@ function SightCard({
       {state && state !== 'DC' && (
         <>
           <p>
-            {t.sightState}: <b>{STATES[state].name}</b> ({content.states[state].name})
+            {t.sightState}: <b>{STATES[state].name}</b>
+            {local && ` (${local})`}
           </p>
           <button type="button" className="btn" onClick={() => onOpen(state)}>
             {t.openCard(STATES[state].name)}
@@ -409,7 +412,7 @@ function StateCard({ code, locale, content, local, onOpen }: StateCardProps) {
         <dt>{t.admitted}</dt>
         <dd>{t.admittedValue(state.admittedYear, state.admittedOrder)}</dd>
         <dt>{t.localTime}</dt>
-        <dd>{now ? formatTime(now, TIME_ZONES[state.timeZone]) : '–'}</dd>
+        <dd>{now ? formatTime(now, state.timeZone) : '–'}</dd>
       </dl>
       <p className="hook">{states[code].hook}</p>
       <p>{states[code].fact}</p>

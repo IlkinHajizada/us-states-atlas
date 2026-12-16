@@ -1,7 +1,5 @@
-import { CLUES, type ClueId } from '@/data/clues';
-import { STOPS, type StopId } from '@/data/regions';
-import { CODES, STATES } from '@/data/states';
-import type { RegionId, StateCode } from '@/data/types';
+import { CLUES, CODES, STATES, STOPS } from '@/data/atlas';
+import type { ClueId, RegionId, StateCode, StopId } from '@/data/types';
 import type { CivicsQuestion } from '@/i18n/types';
 import { borderDistance, neighborsOf } from './graph';
 import { hasSkill, ownsPlate, type Progress } from './progress';

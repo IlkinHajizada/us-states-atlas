@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { STATES } from '@/data/states';
+import { STATES } from '@/data/atlas';
 import type { StateCode } from '@/data/types';
 import { regionColor } from '@/lib/colors';
 

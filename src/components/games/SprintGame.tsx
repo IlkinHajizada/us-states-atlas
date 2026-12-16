@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Locale } from '@/config/locales';
-import { CODES, STATES } from '@/data/states';
+import { CODES, STATES } from '@/data/atlas';
 import type { MapCode, StateCode } from '@/data/types';
-import { getContent } from '@/i18n';
+import { useContent } from '@/i18n/client';
 import { ACCENT, LAND, WRONG } from '@/lib/colors';
 import { saveBest } from '@/lib/progress';
 import { matchStateName } from '@/lib/search';
@@ -13,7 +13,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 
 /** Type as many states as you remember. The clock starts with the first letter. */
 export default function SprintGame({ locale }: { locale: Locale }) {
-  const { ui, states: texts } = getContent(locale);
+  const { ui, states: texts } = useContent(locale);
   const t = ui.games.sprint;
   const [text, setText] = useState('');
   const [found, setFound] = useState<StateCode[]>([]);
