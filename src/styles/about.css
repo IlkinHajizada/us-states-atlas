@@ -91,25 +91,35 @@
 .holidays .is-next small {
   color: inherit;
 }
+.bars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 10px;
+  margin-top: 8px;
+}
 .bars li {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
   font-weight: 600;
 }
 .bars i {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   height: 34px;
-  padding-left: 10px;
-  border-radius: 0 5px 5px 0;
-  background: var(--yellow);
-  color: var(--dark);
   font-style: normal;
   font-weight: 800;
-  line-height: 36px;
   white-space: nowrap;
+}
+/* The number stands after the bar, so the bars keep their true proportions. */
+.bars i::before {
+  content: '';
+  width: calc((100% - 68px) * var(--share));
+  height: 100%;
+  border-radius: 0 5px 5px 0;
+  background: var(--yellow);
 }
 .nature li {
   padding: 9px 0;
@@ -134,6 +144,20 @@
 .converter span {
   padding-bottom: 11px;
   font-weight: 800;
+}
+.finder {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.finder input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.finder ul {
+  font-size: 20px;
+  font-weight: 700;
 }
 .ruled {
   margin-top: 8px;

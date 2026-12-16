@@ -1,40 +1,40 @@
 import { useEffect, useState } from 'react';
-import type { Locale } from '@/config/locales';
-import { CODES, STATES } from '@/data/atlas';
-import type { MapCode, StateCode } from '@/data/types';
+import type { Atlas, MapCode, PlaceCode } from '@/atlases/types';
 import { useContent } from '@/i18n/client';
+import type { Edition } from '@/i18n/types';
 import { ACCENT, LAND } from '@/lib/colors';
 import { labelPoint } from '@/lib/geo';
 import { neighborsOf, shortestPath } from '@/lib/graph';
-import { localName } from '@/lib/names';
+import { isPlace, nameOf, otherName } from '@/lib/names';
 import { getProgress, saveBest } from '@/lib/progress';
 import { randomInt } from '@/lib/random';
-import { UsMap } from '../map/UsMap';
+import { InteractiveMap } from '../map/InteractiveMap';
 
-const MAINLAND = CODES.filter((code) => code !== 'AK' && code !== 'HI');
-const MIN_STATES = 5;
-const MAX_STATES = 9;
+const MIN_PLACES = 5;
+const MAX_PLACES = 9;
 
-function randomRoute(): StateCode[] {
+function randomRoute(atlas: Atlas): PlaceCode[] {
+  const codes = atlas.codes.filter((code) => neighborsOf(atlas, code).length);
   for (;;) {
-    const from = MAINLAND[randomInt(MAINLAND.length)] as StateCode;
-    const to = MAINLAND[randomInt(MAINLAND.length)] as StateCode;
-    const path = shortestPath(from, to);
-    if (path && path.length >= MIN_STATES && path.length <= MAX_STATES) return path;
+    const from = codes[randomInt(codes.length)] as PlaceCode;
+    const to = codes[randomInt(codes.length)] as PlaceCode;
+    const path = shortestPath(atlas, from, to);
+    if (path && path.length >= MIN_PLACES && path.length <= MAX_PLACES) return path;
   }
 }
 
-/** Travel between two states by tapping neighbours, crossing as few borders as possible. */
-export default function RouteGame({ locale }: { locale: Locale }) {
-  const { ui, states: texts } = useContent(locale);
+/** Travel between two places by tapping neighbours, crossing as few borders as possible. */
+export default function RouteGame({ edition }: { edition: Edition }) {
+  const content = useContent(edition);
+  const { atlas, ui } = content;
   const t = ui.games.route;
-  const [best, setBest] = useState<StateCode[]>(['CA', 'NV', 'UT', 'CO', 'KS', 'MO']);
-  const [trip, setTrip] = useState<StateCode[]>(['CA']);
+  const [best, setBest] = useState<readonly PlaceCode[]>(atlas.sampleRoute);
+  const [trip, setTrip] = useState<readonly PlaceCode[]>(atlas.sampleRoute.slice(0, 1));
   const [message, setMessage] = useState(t.start);
   const [codes, setCodes] = useState(true);
 
   const restart = () => {
-    const path = randomRoute();
+    const path = randomRoute(atlas);
     setBest(path);
     setTrip(path.slice(0, 1));
     setMessage(t.start);
@@ -46,9 +46,9 @@ export default function RouteGame({ locale }: { locale: Locale }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once
   }, []);
 
-  const from = best[0] as StateCode;
-  const to = best.at(-1) as StateCode;
-  const here = trip.at(-1) as StateCode;
+  const from = best[0] as PlaceCode;
+  const to = best.at(-1) as PlaceCode;
+  const here = trip.at(-1) as PlaceCode;
   const arrived = here === to;
   const steps = trip.length - 1;
   const shortest = best.length - 1;
@@ -59,31 +59,29 @@ export default function RouteGame({ locale }: { locale: Locale }) {
   };
   const go = (code: MapCode) => {
     if (arrived || code === here) return;
-    if (code === 'DC') return setMessage(ui.map.dcNotState);
+    if (!isPlace(content, code)) return setMessage(ui.district?.notPlace ?? '');
     if (code === trip.at(-2)) return back();
-    if (!neighborsOf(here).includes(code)) {
-      return setMessage(t.notNeighbors(STATES[code].name, STATES[here].name));
+    if (!neighborsOf(atlas, here).includes(code)) {
+      return setMessage(t.notNeighbors(nameOf(content, code), nameOf(content, here)));
     }
     setTrip([...trip, code]);
-    if (code !== to) return setMessage(t.now(STATES[code].name, localName(code, texts)));
-    if (steps + 1 > shortest) return setMessage(t.arrived(best.map((c) => STATES[c].name)));
-    saveBest('route', (getProgress().best.route ?? 0) + 1);
+    if (code !== to) return setMessage(t.now(nameOf(content, code), otherName(content, code)));
+    if (steps + 1 > shortest) return setMessage(t.arrived(best.map((c) => nameOf(content, c))));
+    saveBest(atlas.id, 'route', (getProgress(atlas.id).best.route ?? 0) + 1);
     setMessage(t.shortest);
   };
 
   const fill = (code: MapCode) => {
     if (code === to) return ACCENT;
-    if ((trip as MapCode[]).includes(code)) return '#fff';
-    return arrived && steps > shortest && (best as MapCode[]).includes(code)
-      ? 'var(--region-northeast)'
-      : LAND;
+    if ((trip as readonly MapCode[]).includes(code)) return '#fff';
+    return arrived && steps > shortest && (best as readonly MapCode[]).includes(code) ? '#93d2f5' : LAND;
   };
 
   return (
     <div className="play">
       <div className="ask" aria-live="polite">
         <h2>
-          {STATES[from].name} → {STATES[to].name}
+          {nameOf(content, from)} → {nameOf(content, to)}
         </h2>
         <p>{t.steps(steps, shortest)}</p>
         <p className="feedback">{message}</p>
@@ -94,14 +92,17 @@ export default function RouteGame({ locale }: { locale: Locale }) {
         )}
       </div>
       <div className="board">
-        <UsMap
-          t={ui.map}
+        <InteractiveMap
+          content={content}
           fill={fill}
           labels={codes || arrived ? 'all' : new Set<MapCode>([...trip, to])}
           selected={here}
           onPick={go}
           overlay={() => (
-            <polyline className="trip" points={trip.map((code) => labelPoint(code).join()).join(' ')} />
+            <polyline
+              className="trip"
+              points={trip.map((code) => labelPoint(atlas.map, code).join()).join(' ')}
+            />
           )}
         />
       </div>

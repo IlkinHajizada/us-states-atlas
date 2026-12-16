@@ -1,27 +1,26 @@
-import type { StateCode } from '@/data/types';
-import { GEO } from './geo';
+import type { Atlas, PlaceCode } from '@/atlases/types';
 
-/** Neighbouring states, without the District of Columbia. */
-export const neighborsOf = (code: StateCode): StateCode[] =>
-  GEO[code].neighbors.filter((n): n is StateCode => n !== 'DC');
+/** Neighbouring places, without the District of Columbia. */
+export const neighborsOf = (atlas: Atlas, code: PlaceCode): PlaceCode[] =>
+  atlas.map.shapes[code].neighbors.filter((n): n is PlaceCode => n in atlas.places);
 
-/** The fewest-borders way between two states, both ends included, or null (Alaska, Hawaii). */
-export function shortestPath(from: StateCode, to: StateCode): StateCode[] | null {
-  const cameFrom = new Map<StateCode, StateCode | null>([[from, null]]);
-  const queue: StateCode[] = [from];
+/** The fewest-borders way between two places, both ends included, or null (Hawaii, Iceland). */
+export function shortestPath(atlas: Atlas, from: PlaceCode, to: PlaceCode): PlaceCode[] | null {
+  const cameFrom = new Map<PlaceCode, PlaceCode | null>([[from, null]]);
+  const queue: PlaceCode[] = [from];
   for (let code = queue.shift(); code && code !== to; code = queue.shift()) {
-    for (const next of neighborsOf(code)) {
+    for (const next of neighborsOf(atlas, code)) {
       if (cameFrom.has(next)) continue;
       cameFrom.set(next, code);
       queue.push(next);
     }
   }
   if (!cameFrom.has(to)) return null;
-  const path: StateCode[] = [];
-  for (let code: StateCode | null = to; code; code = cameFrom.get(code) ?? null) path.unshift(code);
+  const path: PlaceCode[] = [];
+  for (let code: PlaceCode | null = to; code; code = cameFrom.get(code) ?? null) path.unshift(code);
   return path;
 }
 
-/** Number of borders between two states; Infinity when there is no way by land. */
-export const borderDistance = (from: StateCode, to: StateCode): number =>
-  (shortestPath(from, to)?.length ?? Infinity) - 1;
+/** Number of borders between two places; Infinity when there is no way by land. */
+export const borderDistance = (atlas: Atlas, from: PlaceCode, to: PlaceCode): number =>
+  (shortestPath(atlas, from, to)?.length ?? Infinity) - 1;

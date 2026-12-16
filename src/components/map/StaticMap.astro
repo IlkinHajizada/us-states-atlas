@@ -1,35 +1,50 @@
 ---
-/** A map without scripts: the country in one colour with some states highlighted. */
-import { STATES } from '@/data/atlas';
-import type { MapCode, StateCode } from '@/data/types';
-import { HOME, MAP_CODES, shapeRef, starPoints, type ViewBox } from '@/lib/geo';
+/** A map without scripts: everything in one colour with some places highlighted. */
+import type { Atlas, MapCode, PlaceCode, ViewBox } from '@/atlases/types';
+import { shapeRef, starPoints } from '@/lib/geo';
 
 interface Props {
+  atlas: Atlas;
   colors: Partial<Record<MapCode, string>>;
   rest?: string;
   view?: ViewBox;
-  /** Draw a star on the capital of these states. */
-  stars?: { code: StateCode; color: string; size: number }[];
+  /** Draw a star on the capital of these places. */
+  stars?: { code: PlaceCode; color: string; size: number }[];
   label?: string;
   slice?: boolean;
 }
-const { colors, rest, view = HOME, stars = [], label, slice = false } = Astro.props;
-const codes = rest ? MAP_CODES : (Object.keys(colors) as MapCode[]);
+const {
+  atlas,
+  colors,
+  rest,
+  view = Astro.props.atlas.map.home,
+  stars = [],
+  label,
+  slice = false,
+} = Astro.props;
+const { map } = atlas;
+const codes = rest ? map.codes : (Object.keys(colors) as MapCode[]);
+const dots = codes.filter((code) => map.dots.includes(code) && code in colors);
 ---
 
 <svg
-  class="us is-static"
+  class="atlas-map is-static"
   viewBox={view.map((n) => n.toFixed(0)).join(' ')}
   preserveAspectRatio={slice ? 'xMidYMid slice' : undefined}
   role={label ? 'img' : undefined}
   aria-label={label}
   aria-hidden={label ? undefined : 'true'}
 >
+  {rest && <use href={`${map.sprite}#land`} class="other-land" />}
   {codes.map((code) => (
-    <use href={shapeRef(code)} class="state" style={`fill:${colors[code] ?? rest}`} />
+    <use href={shapeRef(map, code)} class="place" style={`fill:${colors[code] ?? rest}`} />
   ))}
+  {dots.map((code) => {
+    const [cx, cy] = map.shapes[code].center;
+    return <circle class="dot" cx={cx} cy={cy} r="7" style={`fill:${colors[code]}`} />;
+  })}
   {stars.map(({ code, color, size }) => (
-    <polygon points={starPoints(...STATES[code].capitalPoint, size)} fill={color} />
+    <polygon points={starPoints(...atlas.places[code].capitalPoint, size)} fill={color} />
   ))}
   <slot />
 </svg>

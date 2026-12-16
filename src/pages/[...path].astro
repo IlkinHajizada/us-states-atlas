@@ -1,27 +1,40 @@
 ---
 /** Every page in every language. Addresses come from src/i18n/routes.ts. */
+import EuropeAbout from '@/atlases/europe/About.astro';
+import { ATLAS_IDS, PLACE_CODES, type PlaceCode } from '@/atlases/types';
+import UsAbout from '@/atlases/us/About.astro';
 import { LOCALES, type Locale } from '@/config/locales';
-import { CODES } from '@/data/atlas';
-import type { StateCode } from '@/data/types';
-import { GAME_IDS, gamePath, PAGE_IDS, pagePath, statePath, type GameId, type PageId } from '@/i18n/routes';
-import About from '@/views/About.astro';
+import { getContent } from '@/i18n';
+import {
+  GAME_IDS,
+  gamePath,
+  PAGE_IDS,
+  pagePath,
+  placePath,
+  SITE_PAGE_IDS,
+  sitePath,
+  type GameId,
+  type PageId,
+  type SitePageId,
+} from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
 import Game from '@/views/Game.astro';
 import Games from '@/views/Games.astro';
 import Home from '@/views/Home.astro';
+import Map from '@/views/Map.astro';
+import PlaceList from '@/views/PlaceList.astro';
+import PlacePage from '@/views/PlacePage.astro';
 import Plates from '@/views/Plates.astro';
 import Privacy from '@/views/Privacy.astro';
 import Route from '@/views/Route.astro';
 import Sources from '@/views/Sources.astro';
-import StateList from '@/views/StateList.astro';
-import StatePage from '@/views/StatePage.astro';
 import Street from '@/views/Street.astro';
 
-interface Props {
-  locale: Locale;
-  page?: PageId;
-  code?: StateCode;
-  game?: GameId;
-}
+type Props =
+  | { locale: Locale; site: SitePageId }
+  | { edition: Edition; page: PageId }
+  | { edition: Edition; code: PlaceCode }
+  | { edition: Edition; game: GameId };
 
 export function getStaticPaths() {
   const at = (path: string, props: Props) => ({
@@ -29,28 +42,38 @@ export function getStaticPaths() {
     props,
   });
   return LOCALES.flatMap((locale) => [
-    ...PAGE_IDS.map((page) => at(pagePath(locale, page), { locale, page })),
-    ...CODES.map((code) => at(statePath(locale, code), { locale, code })),
-    ...GAME_IDS.map((game) => at(gamePath(locale, game), { locale, game })),
+    ...SITE_PAGE_IDS.map((site) => at(sitePath(locale, site), { locale, site })),
+    ...ATLAS_IDS.flatMap((atlas) => {
+      const edition = { atlas, locale };
+      const { places } = getContent(edition).atlas;
+      return [
+        ...PAGE_IDS.map((page) => at(pagePath(edition, page), { edition, page })),
+        ...PLACE_CODES[atlas].map((code) => at(placePath(edition, places[code]), { edition, code })),
+        ...GAME_IDS.map((game) => at(gamePath(edition, game), { edition, game })),
+      ];
+    }),
   ]);
 }
 
+const SITE_VIEWS = { home: Home, privacy: Privacy } satisfies Record<SitePageId, unknown>;
 const VIEWS = {
-  home: Home,
-  states: StateList,
+  map: Map,
+  places: PlaceList,
   route: Route,
   games: Games,
   street: Street,
-  about: About,
   plates: Plates,
   sources: Sources,
-  privacy: Privacy,
-} satisfies Record<PageId, unknown>;
+};
+const ABOUT = { us: UsAbout, europe: EuropeAbout };
 
-const { locale, page, code, game } = Astro.props;
-const View = page && VIEWS[page];
+const props = Astro.props as Props;
+const SiteView = 'site' in props ? SITE_VIEWS[props.site] : undefined;
+const View =
+  'page' in props ? (props.page === 'about' ? ABOUT[props.edition.atlas] : VIEWS[props.page]) : undefined;
 ---
 
-{View && <View locale={locale} />}
-{code && <StatePage locale={locale} code={code} />}
-{game && <Game locale={locale} game={game} />}
+{SiteView && 'locale' in props && <SiteView locale={props.locale} />}
+{View && 'page' in props && <View edition={props.edition} />}
+{'code' in props && <PlacePage edition={props.edition} code={props.code} />}
+{'game' in props && <Game edition={props.edition} game={props.game} />}

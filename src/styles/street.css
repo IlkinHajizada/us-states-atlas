@@ -191,7 +191,7 @@
 }
 .markers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
   gap: 18px 10px;
   margin-block: 22px 26px;
 }
@@ -209,6 +209,22 @@
 .markers a:hover {
   background: var(--button);
 }
-.markers img {
+.markers .marker {
+  max-width: 100%;
   margin: 0 auto 8px;
+}
+/* European plates are long and narrow, often with a blue strip at one end or both. */
+.blurred-plate.is-long {
+  aspect-ratio: 52 / 11;
+  width: 132px;
+}
+.blurred-plate.is-long b {
+  font-size: 22px;
+}
+.has-blue-band,
+.has-eu-band {
+  border-inline-start: 11px solid #1f4fa3;
+}
+.has-two-bands {
+  border-inline-end: 11px solid #1f4fa3;
 }

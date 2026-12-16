@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "app:mac": "scripts/build-mac-app.sh",
     "db:studio": "drizzle-kit studio",
     "db:migrate": "drizzle-kit generate && drizzle-kit migrate",
     "geo": "node scripts/build-geo.mjs",
@@ -44,10 +45,12 @@
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
     "topojson-client": "^3.1.0",
+    "topojson-simplify": "^3.0.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "us-atlas": "^3.0.1",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "world-atlas": "^2.0.2"
   },
   "overrides": {
     "@esbuild-kit/core-utils": {

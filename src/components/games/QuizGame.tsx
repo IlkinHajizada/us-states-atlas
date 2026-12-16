@@ -1,19 +1,18 @@
 import { useEffect, useState } from 'react';
-import type { Locale } from '@/config/locales';
-import { STOPS } from '@/data/atlas';
-import { REGION_IDS, type StopId } from '@/data/types';
+import type { StopId } from '@/atlases/types';
 import { useContent } from '@/i18n/client';
-import { fitStates } from '@/lib/geo';
-import { textOf } from '@/lib/names';
+import type { Edition } from '@/i18n/types';
+import { fitPlaces } from '@/lib/geo';
+import { regionName, textOf } from '@/lib/names';
 import { getProgress } from '@/lib/progress';
-import { buildQuiz, poolStates, stopQuiz, type Pool, type QuizId } from '@/lib/quiz';
+import { buildQuiz, poolPlaces, stopQuiz, type Pool, type QuizId } from '@/lib/quiz';
 import { shuffle } from '@/lib/random';
 import { Play } from './Play';
 import { Result } from './Result';
 import type { PhotoMap, Session, Summary } from './types';
 
 interface Props {
-  locale: Locale;
+  edition: Edition;
   quiz: QuizId;
   photos?: PhotoMap;
 }
@@ -25,8 +24,9 @@ type Phase =
   | { name: 'play'; session: Session; round: number }
   | { name: 'result'; session: Session; summary: Summary };
 
-export default function QuizGame({ locale, quiz, photos = {} }: Props) {
-  const content = useContent(locale);
+export default function QuizGame({ edition, quiz, photos = {} }: Props) {
+  const content = useContent(edition);
+  const { atlas } = content;
   const t = content.ui.games.setup;
   const [pool, setPool] = useState<Pool>('all');
   const [count, setCount] = useState(10);
@@ -38,27 +38,32 @@ export default function QuizGame({ locale, quiz, photos = {} }: Props) {
   };
 
   const start = (from: Pool, howMany: number) => {
-    const states = poolStates(from, getProgress());
-    const questions = buildQuiz(quiz, {
+    const progress = getProgress(atlas.id);
+    const places = poolPlaces(atlas, from, progress);
+    const questions = buildQuiz(content, quiz, {
       count: howMany,
-      pool: states,
-      progress: getProgress(),
-      civics: content.about.civics,
+      pool: places,
+      progress,
       photos: new Set(Object.keys(photos)) as ReadonlySet<keyof PhotoMap>,
     });
-    const small = from !== 'all' && from !== 'weak' && states.length < 10 && !states.includes('AK');
-    play({ questions, view: small ? fitStates(states, 40, 260) : undefined, ranked: true });
+    const small = from !== 'all' && from !== 'weak' && places.length < 10;
+    play({ questions, view: small ? fitPlaces(atlas.map, places, 40, 260) : undefined, ranked: true });
   };
 
   const startStop = (stop: StopId) => {
-    const states = STOPS.find((s) => s.id === stop)?.states ?? [];
-    play({ questions: stopQuiz(stop), view: fitStates(states, 40, 260), stop, ranked: false });
+    const places = atlas.stops.find((s) => s.id === stop)?.places ?? [];
+    play({
+      questions: stopQuiz(content, stop),
+      view: fitPlaces(atlas.map, places, 40, 260),
+      stop,
+      ranked: false,
+    });
   };
 
   // Links from the learning route (?stop=…) and the plate collection (?pool=weak) skip the setup.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const stop = STOPS.find((s) => s.id === params.get('stop'));
+    const stop = atlas.stops.find((s) => s.id === params.get('stop'));
     const timer = window.setTimeout(() => {
       if (stop) startStop(stop.id);
       else if (params.get('pool') === 'weak') {
@@ -100,7 +105,6 @@ export default function QuizGame({ locale, quiz, photos = {} }: Props) {
         session={session}
         summary={summary}
         content={content}
-        locale={locale}
         onAgain={again}
         onRedo={() =>
           play({ ...session, questions: shuffle(summary.missed), stop: undefined, ranked: false })
@@ -124,15 +128,15 @@ export default function QuizGame({ locale, quiz, photos = {} }: Props) {
             <option value="all">{t.all}</option>
             <option value="weak">{t.weak}</option>
             <optgroup label={t.region}>
-              {REGION_IDS.map((id) => (
+              {atlas.regions.map((id) => (
                 <option key={id} value={id}>
-                  {content.ui.regions[id]}
+                  {regionName(content, id)}
                 </option>
               ))}
             </optgroup>
             <optgroup label={t.stop}>
-              {STOPS.map(({ id }) => (
-                <option key={id} value={id}>
+              {atlas.stops.map(({ id }) => (
+                <option key={id} value={`stop:${id}`}>
                   {textOf(content.about.stops, id).name}
                 </option>
               ))}

@@ -1,7 +1,8 @@
-import { CLUES, CODES, STATES, STOPS } from '@/data/atlas';
-import type { ClueId, RegionId, StateCode, StopId } from '@/data/types';
-import type { CivicsQuestion } from '@/i18n/types';
+import type { Atlas, ClueId, PlaceCode, RegionId, StopId } from '@/atlases/types';
+import type { Content } from '@/i18n/types';
+import { sizeOf } from './geo';
 import { borderDistance, neighborsOf } from './graph';
+import { nameOf } from './names';
 import { hasSkill, ownsPlate, type Progress } from './progress';
 import { shuffle, type Rng } from './random';
 import { clueById, quizClues } from './street';
@@ -12,40 +13,40 @@ export interface Option {
 }
 
 export type Question =
-  | { kind: 'find'; state: StateCode }
-  | { kind: 'name' | 'capital' | 'shape'; state: StateCode; options: Option[] }
+  | { kind: 'find'; place: PlaceCode }
+  | { kind: 'name' | 'capital' | 'shape'; place: PlaceCode; options: Option[] }
   | { kind: 'civics'; text: string; note: string; options: Option[] }
-  | { kind: 'street'; state: StateCode; cue: 'photo' | 'marker' }
-  | { kind: 'street'; state: StateCode; cue: 'clue'; clue: ClueId };
+  | { kind: 'street'; place: PlaceCode; cue: 'photo' | 'marker' }
+  | { kind: 'street'; place: PlaceCode; cue: 'clue'; clue: ClueId };
 
-export type StateQuestionKind = 'find' | 'name' | 'capital' | 'shape';
-export type QuizId = StateQuestionKind | 'mixed' | 'civics' | 'street';
+export type PlaceQuestionKind = 'find' | 'name' | 'capital' | 'shape';
+export type QuizId = PlaceQuestionKind | 'mixed' | 'civics' | 'street';
 
-/** Which states to ask about. */
-export type Pool = 'all' | 'weak' | RegionId | StopId;
+/** Which places to ask about. */
+export type Pool = 'all' | 'weak' | RegionId | `stop:${StopId}`;
 
-export function poolStates(pool: Pool, progress: Progress): readonly StateCode[] {
-  if (pool === 'all') return CODES;
+export function poolPlaces({ id, codes, places, stops }: Atlas, pool: Pool, progress: Progress) {
+  if (pool === 'all') return codes;
   if (pool === 'weak') {
-    const weak = CODES.filter((code) => !ownsPlate(progress, code));
-    return weak.length ? weak : CODES;
+    const weak = codes.filter((code) => !ownsPlate(progress, code));
+    return weak.length ? weak : codes;
   }
-  return STOPS.find((stop) => stop.id === pool)?.states ?? CODES.filter((c) => STATES[c].region === pool);
+  if (!pool.startsWith('stop:')) return codes.filter((code) => places[code].region === pool);
+  const stop = stops.find((s) => `stop:${s.id}` === pool);
+  if (!stop) throw new Error(`No ${pool} in the ${id} atlas`);
+  return stop.places;
 }
 
 /** Wrong answers that make sense: neighbours first, then the same region, then the rest. */
-export function distractors(code: StateCode, rng: Rng = Math.random): StateCode[] {
-  const near = neighborsOf(code);
-  const others = CODES.filter((c) => c !== code && !near.includes(c));
-  const { region } = STATES[code];
+export function distractors(atlas: Atlas, code: PlaceCode, rng: Rng = Math.random): PlaceCode[] {
+  const near = neighborsOf(atlas, code);
+  const others = atlas.codes.filter((c) => c !== code && !near.includes(c));
+  const sameRegion = (c: PlaceCode) => atlas.places[c].region === atlas.places[code].region;
   return [
     ...shuffle(near, rng),
+    ...shuffle(others.filter(sameRegion), rng),
     ...shuffle(
-      others.filter((c) => STATES[c].region === region),
-      rng,
-    ),
-    ...shuffle(
-      others.filter((c) => STATES[c].region !== region),
+      others.filter((c) => !sameRegion(c)),
       rng,
     ),
   ];
@@ -54,31 +55,34 @@ export function distractors(code: StateCode, rng: Rng = Math.random): StateCode[
 const toOptions = (correct: string, wrong: string[], rng: Rng): Option[] =>
   shuffle([{ label: correct, correct: true }, ...wrong.map((label) => ({ label, correct: false }))], rng);
 
-export function stateQuestion(kind: StateQuestionKind, state: StateCode, rng: Rng = Math.random): Question {
-  if (kind === 'find') return { kind, state };
-  const { name, capital, largestCity } = STATES[state];
-  const near = distractors(state, rng);
+/** The outline of Vatican City is a dot even on the most detailed map. */
+const hasShape = ({ map }: Atlas, code: PlaceCode) => Math.max(...sizeOf(map, code)) > 0.5;
+
+export function placeQuestion(
+  content: Content,
+  kind: PlaceQuestionKind,
+  place: PlaceCode,
+  rng: Rng = Math.random,
+): Question {
+  const { atlas, places: texts } = content;
+  if (kind === 'shape' && !hasShape(atlas, place)) kind = 'name';
+  if (kind === 'find') return { kind, place };
+  const near = distractors(atlas, place, rng);
   if (kind === 'capital') {
+    const { capital, largestCity } = texts[place];
     // The largest city is the classic trap, so it always comes first among the wrong answers.
-    const wrong = [...new Set([largestCity, ...near.map((c) => STATES[c].capital)])].filter(
+    const wrong = [...new Set([largestCity, ...near.map((c) => texts[c].capital)])].filter(
       (c) => c !== capital,
     );
-    return { kind, state, options: toOptions(capital, wrong.slice(0, 3), rng) };
+    return { kind, place, options: toOptions(capital, wrong.slice(0, 3), rng) };
   }
   const pick = kind === 'shape' ? shuffle(near.slice(0, 8), rng) : near;
-  return {
-    kind,
-    state,
-    options: toOptions(
-      name,
-      pick.slice(0, 3).map((c) => STATES[c].name),
-      rng,
-    ),
-  };
+  const wrong = pick.slice(0, 3).map((c) => nameOf(content, c));
+  return { kind, place, options: toOptions(nameOf(content, place), wrong, rng) };
 }
 
-/** Picks states, preferring the ones that are not known yet. */
-function pickStates(pool: readonly StateCode[], count: number, p: Progress, rng: Rng): StateCode[] {
+/** Picks places, preferring the ones that are not known yet. */
+function pickPlaces(pool: readonly PlaceCode[], count: number, p: Progress, rng: Rng): PlaceCode[] {
   const weight = new Map(
     pool.map((c) => [c, (+hasSkill(p, c, 'place') + +hasSkill(p, c, 'capital')) / 2 + rng()]),
   );
@@ -86,23 +90,23 @@ function pickStates(pool: readonly StateCode[], count: number, p: Progress, rng:
   return shuffle(ordered.slice(0, count), rng);
 }
 
-const MIXED: StateQuestionKind[] = ['find', 'capital', 'name', 'shape'];
+const MIXED: PlaceQuestionKind[] = ['find', 'capital', 'name', 'shape'];
 
 export function buildQuiz(
+  content: Content,
   quiz: QuizId,
   options: {
     count: number;
-    pool: readonly StateCode[];
+    pool: readonly PlaceCode[];
     progress: Progress;
-    civics: readonly CivicsQuestion[];
-    /** States that have a photo. */
-    photos: ReadonlySet<StateCode>;
+    /** Places that have a photo. */
+    photos: ReadonlySet<PlaceCode>;
     rng?: Rng;
   },
 ): Question[] {
-  const { count, pool, progress, civics, photos, rng = Math.random } = options;
+  const { count, pool, progress, photos, rng = Math.random } = options;
   if (quiz === 'civics') {
-    return shuffle(civics, rng)
+    return shuffle(content.about.civics, rng)
       .slice(0, count)
       .map((q) => ({
         kind: 'civics',
@@ -111,27 +115,34 @@ export function buildQuiz(
         options: toOptions(q.answer, q.wrong, rng),
       }));
   }
-  const states = pickStates(pool, count, progress, rng);
-  if (quiz === 'street') return states.map((state, i) => streetQuestion(state, i, photos, rng));
-  return states.map((state, i) =>
-    stateQuestion(quiz === 'mixed' ? (MIXED[i % 4] as StateQuestionKind) : quiz, state, rng),
+  const places = pickPlaces(pool, count, progress, rng);
+  if (quiz === 'street')
+    return places.map((place, i) => streetQuestion(content.atlas, place, i, photos, rng));
+  return places.map((place, i) =>
+    placeQuestion(content, quiz === 'mixed' ? (MIXED[i % 4] as PlaceQuestionKind) : quiz, place, rng),
   );
 }
 
-function streetQuestion(state: StateCode, index: number, photos: ReadonlySet<StateCode>, rng: Rng): Question {
-  const clues = quizClues(state);
-  const cues = [photos.has(state) && 'photo', 'marker', clues.length && 'clue'].filter(Boolean);
+function streetQuestion(
+  atlas: Atlas,
+  place: PlaceCode,
+  index: number,
+  photos: ReadonlySet<PlaceCode>,
+  rng: Rng,
+): Question {
+  const clues = quizClues(atlas, place);
+  const cues = [photos.has(place) && 'photo', 'marker', clues.length && 'clue'].filter(Boolean);
   const cue = cues[index % cues.length] as 'photo' | 'marker' | 'clue';
-  if (cue !== 'clue') return { kind: 'street', state, cue };
-  return { kind: 'street', state, cue, clue: shuffle(clues, rng)[0] as ClueId };
+  if (cue !== 'clue') return { kind: 'street', place, cue };
+  return { kind: 'street', place, cue, clue: shuffle(clues, rng)[0] as ClueId };
 }
 
-/** The test at the end of a learning stop: place and capital of each state. */
-export const stopQuiz = (stop: StopId, rng: Rng = Math.random): Question[] =>
+/** The test at the end of a learning stop: where each place is and what its capital is. */
+export const stopQuiz = (content: Content, stop: StopId, rng: Rng = Math.random): Question[] =>
   shuffle(
-    (STOPS.find((s) => s.id === stop)?.states ?? []).flatMap((code) => [
-      stateQuestion('find', code, rng),
-      stateQuestion('capital', code, rng),
+    (content.atlas.stops.find((s) => s.id === stop)?.places ?? []).flatMap((code) => [
+      placeQuestion(content, 'find', code, rng),
+      placeQuestion(content, 'capital', code, rng),
     ]),
     rng,
   );
@@ -139,12 +150,10 @@ export const stopQuiz = (stop: StopId, rng: Rng = Math.random): Question[] =>
 export const PASS_PERCENT = 80;
 
 /** Points for a guess in the street game: exact, next door, two borders away. */
-export function scoreGuess(guess: StateCode, question: Extract<Question, { kind: 'street' }>) {
-  const answers: readonly StateCode[] =
-    question.cue === 'clue' ? clueById(question.clue).states : [question.state];
-  const distance = Math.min(...answers.map((code) => borderDistance(guess, code)));
+export function scoreGuess(atlas: Atlas, guess: PlaceCode, question: Extract<Question, { kind: 'street' }>) {
+  const answers: readonly PlaceCode[] =
+    question.cue === 'clue' ? clueById(atlas, question.clue).places : [question.place];
+  const distance = Math.min(...answers.map((code) => borderDistance(atlas, guess, code)));
   const points = distance === 0 ? 100 : distance === 1 ? 50 : distance === 2 ? 20 : 0;
   return { answers, distance, points };
 }
-
-export const CLUE_COUNT = CLUES.length;

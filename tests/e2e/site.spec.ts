@@ -2,36 +2,50 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { LOCALES, type Locale } from '../../src/config/locales';
 import { openDb } from '../../src/db/connection';
-import { readFacts } from '../../src/db/queries';
+import { readFacts, readTexts } from '../../src/db/queries';
 
+/** Sections whose address is the same word in both atlases. */
+const SECTIONS = [
+  'oyrenme-yolu',
+  'oyunlar',
+  'oyunlar/haradayam',
+  'kuce-ipuclari',
+  'haqqinda',
+  'nomrelerim',
+  'menbeler',
+];
 const PAGES = [
   '/',
-  '/statlar/',
-  '/statlar/texas/',
-  '/statlar/rhode-island/',
-  '/oyrenme-yolu/',
-  '/oyunlar/',
-  '/oyunlar/haradayam/',
-  '/kuce-ipuclari/',
-  '/abs-haqqinda/',
-  '/nomrelerim/',
-  '/menbeler/',
   '/mexfilik/',
+  '/abs/',
+  '/abs/statlar/',
+  '/abs/statlar/texas/',
+  '/abs/statlar/rhode-island/',
+  ...SECTIONS.map((section) => `/abs/${section}/`),
+  '/avropa/',
+  '/avropa/olkeler/',
+  '/avropa/olkeler/azerbaijan/',
+  '/avropa/olkeler/vatican-city/',
+  ...SECTIONS.map((section) => `/avropa/${section}/`),
 ];
 
 /** The site's name and the button that starts a game. */
-const WORDS: Record<Locale, { name: string; start: string }> = {
-  az: { name: 'ABŞ yol atlası', start: 'Başla' },
-  en: { name: 'US Road Atlas', start: 'Start' },
-  tr: { name: 'ABD yol atlası', start: 'Başla' },
-  ru: { name: 'Дорожный атлас США', start: 'Начать' },
+const WORDS: Record<Locale, { names: RegExp; start: string }> = {
+  az: { names: /(^|\| )(ABŞ |Avropa )?yol atlası$/i, start: 'Başla' },
+  en: { names: /(US|Europe|European|\|) Road Atlas/, start: 'Start' },
+  tr: { names: /yol atlası/i, start: 'Başla' },
+  ru: { names: /Дорожный атлас/, start: 'Начать' },
 };
 
 const db = openDb();
-const { states: STATES } = readFacts(db);
+const { places: STATES } = readFacts(db, 'us');
+const { places: COUNTRIES } = readTexts(db, 'europe', 'az');
 db.close();
-const CODES = Object.keys(STATES) as (keyof typeof STATES)[];
+type Code = keyof typeof STATES;
+const CODES = Object.keys(STATES) as Code[];
 const codeOf = (name: string) => CODES.find((code) => STATES[code].name === name);
+const countryOf = (name: string) =>
+  (Object.keys(COUNTRIES) as Code[]).find((code) => COUNTRIES[code].name === name);
 
 /** Fails the test on script errors and on files that do not load. */
 function watch(page: Page) {
@@ -42,9 +56,9 @@ function watch(page: Page) {
   return problems;
 }
 
-/** Clicks a state on the map. Dispatched on the shape, since boxes of neighbours overlap. */
+/** Clicks a place on the map. Dispatched on the shape, since boxes of neighbours overlap. */
 const pick = (page: Page, code: string) =>
-  page.locator(`.map .state[data-code="${code}"]`).dispatchEvent('click');
+  page.locator(`.map .place[data-code="${code}"]`).dispatchEvent('click');
 
 for (const path of PAGES) {
   for (const locale of LOCALES) {
@@ -56,7 +70,7 @@ for (const path of PAGES) {
       await page.waitForLoadState('networkidle');
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await expect(page.locator('h1')).toHaveCount(1);
-      expect(await page.title()).toContain(WORDS[locale].name);
+      expect(await page.title()).toMatch(WORDS[locale].names);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
       expect(problems).toEqual([]);
@@ -82,7 +96,7 @@ for (const path of PAGES) {
 }
 
 test('the live map shows a state’s card, finds by search and links to its page', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/abs/');
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await pick(page, 'TX');
   await expect(page.locator('#kart h2')).toContainText('Texas');
@@ -94,11 +108,11 @@ test('the live map shows a state’s card, finds by search and links to its page
   await expect(page.locator('#kart h2')).toContainText('Böyük Kanyon');
   await page.getByRole('button', { name: 'Arizona kartını aç' }).click();
   await page.getByRole('link', { name: 'Ştatın tam səhifəsi' }).click();
-  await expect(page).toHaveURL('/statlar/arizona/');
+  await expect(page).toHaveURL('/abs/statlar/arizona/');
 });
 
 test('finding all states of a learning stop closes it and earns plates', async ({ page }) => {
-  await page.goto('/oyrenme-yolu/');
+  await page.goto('/abs/oyrenme-yolu/');
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.locator('.stops button').nth(6).click();
   await page.getByRole('link', { name: 'Birbaşa yoxlamaya keç' }).click();
@@ -116,22 +130,28 @@ test('finding all states of a learning stop closes it and earns plates', async (
   }
   await expect(page.locator('.score')).toHaveText('8 / 8');
   await expect(page.locator('.result')).toContainText('«Cənub-Qərb» dayanacağı bağlandı');
-  await page.goto('/nomrelerim/');
+  await page.goto('/abs/nomrelerim/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 nömrə səndədir, 46 qalıb');
   await expect(page.locator('[data-plate-count]')).toHaveText('4');
 });
 
 const QUIZZES: [path: string, locale: Locale][] = [
-  ['/oyunlar/stati-tap/', 'az'],
-  ['/oyunlar/adini-de/', 'az'],
-  ['/oyunlar/paytaxtlar/', 'az'],
-  ['/oyunlar/siluet/', 'az'],
-  ['/oyunlar/qarisiq/', 'az'],
-  ['/oyunlar/viktorina/', 'az'],
-  ['/oyunlar/haradayam/', 'az'],
-  ['/en/games/where-am-i/', 'en'],
-  ['/tr/oyunlar/karisik/', 'tr'],
-  ['/ru/igry/viktorina/', 'ru'],
+  ['/abs/oyunlar/stati-tap/', 'az'],
+  ['/abs/oyunlar/adini-de/', 'az'],
+  ['/abs/oyunlar/paytaxtlar/', 'az'],
+  ['/abs/oyunlar/siluet/', 'az'],
+  ['/abs/oyunlar/qarisiq/', 'az'],
+  ['/abs/oyunlar/viktorina/', 'az'],
+  ['/abs/oyunlar/haradayam/', 'az'],
+  ['/en/usa/games/where-am-i/', 'en'],
+  ['/tr/abd/oyunlar/karisik/', 'tr'],
+  ['/ru/ssha/igry/viktorina/', 'ru'],
+  ['/avropa/oyunlar/olkeni-tap/', 'az'],
+  ['/avropa/oyunlar/haradayam/', 'az'],
+  ['/avropa/oyunlar/siluet/', 'az'],
+  ['/en/europe/games/mixed/', 'en'],
+  ['/tr/avrupa/oyunlar/baskentler/', 'tr'],
+  ['/ru/evropa/igry/viktorina/', 'ru'],
 ];
 for (const [path, locale] of QUIZZES) {
   test(`${path} can be played to the end`, async ({ page }) => {
@@ -145,7 +165,9 @@ for (const [path, locale] of QUIZZES) {
       const option = page.locator('.options button').first();
       if (await option.isVisible()) await option.click();
       else {
-        for (const guess of ['KS', 'ME', 'NV']) {
+        for (const guess of path.match(/avropa|europe|avrupa|evropa/)
+          ? ['DE', 'IS', 'TR']
+          : ['KS', 'ME', 'NV']) {
           if (await next.isVisible()) break;
           await pick(page, guess);
         }
@@ -158,7 +180,7 @@ for (const [path, locale] of QUIZZES) {
 }
 
 test('building a route accepts only neighbours', async ({ page }) => {
-  await page.goto('/oyunlar/yol-qur/');
+  await page.goto('/abs/oyunlar/yol-qur/');
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.waitForTimeout(100); // the random route replaces the first one
   const from = codeOf(((await page.locator('.ask h2').textContent()) ?? '').split(' → ')[0] ?? '');
@@ -168,7 +190,7 @@ test('building a route accepts only neighbours', async ({ page }) => {
 });
 
 test('the typing game accepts names in both languages', async ({ page }) => {
-  await page.goto('/oyunlar/50-stat/');
+  await page.goto('/abs/oyunlar/50-stat/');
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   const input = page.getByLabel('Ştatın adı');
   await input.fill('Texas');
@@ -179,7 +201,7 @@ test('the typing game accepts names in both languages', async ({ page }) => {
 });
 
 test('the street detector narrows the map down', async ({ page }) => {
-  await page.goto('/kuce-ipuclari/');
+  await page.goto('/abs/kuce-ipuclari/');
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.getByRole('button', { name: /Dirəyin dibində 3 sarı zolaq/ }).click();
   await expect(page.locator('.matches')).toContainText('2 ştat uyğundur');
@@ -189,13 +211,13 @@ test('the street detector narrows the map down', async ({ page }) => {
 });
 
 test('the language menu opens the same page and remembers the choice', async ({ page }) => {
-  await page.goto('/statlar/texas/');
+  await page.goto('/abs/statlar/texas/');
   // The test browser is in English, so the page offers its English version.
   const hint = page.locator('[data-language-hint]');
   await expect(hint.getByRole('link')).toHaveText('This page is available in English');
   await page.locator('.languages summary').click();
   await page.locator('.languages').getByRole('link', { name: 'Русский' }).click();
-  await expect(page).toHaveURL('/ru/shtaty/texas/');
+  await expect(page).toHaveURL('/ru/ssha/shtaty/texas/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Texas');
   await page.goto('/');
   await expect(page.locator('.languages summary')).toBeVisible();
@@ -203,11 +225,11 @@ test('the language menu opens the same page and remembers the choice', async ({ 
 });
 
 test('the language menu keeps the state chosen on the map', async ({ page }) => {
-  await page.goto('/#UT');
+  await page.goto('/abs/#UT');
   await expect(page.locator('#kart h2')).toContainText('Utah');
   await page.locator('.languages summary').click();
   await page.locator('.languages').getByRole('link', { name: 'English' }).click();
-  await expect(page).toHaveURL('/en/#UT');
+  await expect(page).toHaveURL('/en/usa/#UT');
   await expect(page.locator('#kart h2')).toContainText('Utah');
 });
 
@@ -219,4 +241,84 @@ test('an unknown address gets the 404 page in every language', async ({ page }) 
   for (const home of ['/', '/en/', '/tr/', '/ru/']) {
     await expect(page.locator(`main a[href="${home}"]`)).toBeVisible();
   }
+});
+
+test('the chooser and the header lead to the other atlas, each with its own plates', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() =>
+    localStorage.setItem('us-states-atlas:v1', '{"states":{"TX":{"place":true,"capital":true}}}'),
+  );
+  await page.reload();
+  await expect(page.locator('[data-plates="us"]')).toHaveText('1');
+  await expect(page.locator('[data-plates="europe"]')).toHaveText('0');
+  await page.locator('main').getByRole('link', { name: 'ABŞ' }).click();
+  await expect(page).toHaveURL('/abs/');
+  await expect(page.locator('[data-plate-count]')).toHaveText('1');
+  await page.getByRole('link', { name: 'Küçədə tanı' }).click();
+  await page.locator('.atlases').getByRole('link', { name: 'Avropa' }).click();
+  await expect(page).toHaveURL('/avropa/kuce-ipuclari/');
+  await expect(page.locator('[data-plate-count]')).toHaveText('0');
+});
+
+test('the map of Europe opens cards, tiny countries included', async ({ page }) => {
+  await page.goto('/avropa/');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await page.locator('.map .dot[data-code="SM"] circle').first().click({ force: true });
+  await expect(page.locator('#kart h2')).toContainText('San-Marino');
+  await page.getByLabel('Ölkə, paytaxt və ya şəhər axtar').fill('Praqa');
+  await expect(page.locator('#kart h2')).toContainText('Çexiya');
+  await page.getByRole('button', { name: 'Aİ necə böyüyüb' }).click();
+  await expect(page.locator('.map')).toBeVisible();
+  await expect(page.locator('main')).toContainText('Avropa İttifaqında 27 ölkə');
+  await page.getByRole('link', { name: 'Ölkənin tam səhifəsi' }).click();
+  await expect(page).toHaveURL('/avropa/olkeler/czechia/');
+});
+
+test('a European learning stop can be closed', async ({ page }) => {
+  await page.goto('/avropa/oyrenme-yolu/');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await page.locator('.stops button').nth(4).click();
+  await page.getByRole('link', { name: 'Birbaşa yoxlamaya keç' }).click();
+  for (let i = 0; i < 8; i++) {
+    await expect(page.locator('.stats')).toContainText(`${i + 1} / 8`);
+    const heading = (await page.locator('.ask h2').textContent()) ?? '';
+    const place = countryOf(heading);
+    if (place) await pick(page, place);
+    else {
+      const asked = countryOf(heading.replace(/^.*: |\?$/g, ''));
+      if (!asked) throw new Error(heading);
+      await page.getByRole('button', { name: COUNTRIES[asked].capital, exact: true }).click();
+    }
+    await page.locator('.feedback .btn').click();
+  }
+  await expect(page.locator('.score')).toHaveText('8 / 8');
+  await expect(page.locator('[data-plate-count]')).toHaveText('4');
+});
+
+test('the code finder knows phone numbers, domains and plates', async ({ page }) => {
+  await page.goto('/avropa/haqqinda/');
+  const finder = page.locator('.finder');
+  await finder.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island[ssr]:has(.finder)')).toHaveCount(0);
+  for (const [code, country] of [
+    ['+994 50', 'Azərbaycan'],
+    ['.ch', 'İsveçrə'],
+    ['RSM', 'San-Marino'],
+  ] as const) {
+    await finder.getByRole('textbox').fill(code);
+    await expect(finder.getByRole('link')).toHaveText(country);
+  }
+});
+
+test('the European street detector and its badges', async ({ page }) => {
+  await page.goto('/avropa/kuce-ipuclari/');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await page.getByRole('button', { name: /Õ/ }).first().click();
+  await expect(page.locator('.matches')).toContainText('Portuqaliya');
+  await page.getByRole('button', { name: 'Təbiət', exact: true }).click();
+  await page.getByRole('button', { name: /Ağcaqayın meşəsi/ }).click();
+  await expect(page.locator('.matches')).toContainText('1 ölkə uyğundur');
+  await expect(page.locator('.matches')).toContainText('Estoniya');
+  await page.goto('/en/europe/countries/poland/');
+  await expect(page.locator('.badge').first()).toHaveText('Only here');
 });

@@ -1,26 +1,25 @@
 ---
-import type { Locale } from '@/config/locales';
 import AdSlot from '@/components/AdSlot.astro';
-import { Marker } from '@/components/street/StreetBits';
 import StreetDetector from '@/components/street/StreetDetector';
-import { CODES, LOOKALIKES, STATES } from '@/data/atlas';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
-import { gamePath, statePath } from '@/i18n/routes';
-import { textOf } from '@/lib/names';
+import { gamePath, placePath } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
+import { codesByName, nameOf, textOf } from '@/lib/names';
 
-const { locale } = Astro.props as { locale: Locale };
-const { ui, street } = getContent(locale);
+const { edition } = Astro.props as { edition: Edition };
+const content = getContent(edition);
+const { atlas, ui, street } = content;
+const { Marker } = atlas;
 const t = ui.street;
 const alt = ui.streetCard.markerAlt;
-const byName = [...CODES].sort((a, b) => STATES[a].name.localeCompare(STATES[b].name));
 ---
 
-<Layout locale={locale} page="street" {...ui.pages.street}>
+<Layout edition={edition} page="street" {...ui.pages.street}>
   <section class="stage">
     <h1>{t.heading}</h1>
     <p class="lead">{t.lead}</p>
-    <StreetDetector client:load locale={locale} />
+    <StreetDetector client:load edition={edition} />
   </section>
 
   <section class="band is-blue">
@@ -38,45 +37,45 @@ const byName = [...CODES].sort((a, b) => STATES[a].name.localeCompare(STATES[b].
   <section class="band">
     <h2>{t.lookalikes}</h2>
     <ul class="lookalikes">
-      {LOOKALIKES.map(({ id, states }) => ({ states, texts: textOf(street.lookalikes, id) })).map(
-        ({ states, texts }) => (
+      {atlas.lookalikes
+        .map(({ id, places }) => ({ places, texts: textOf(street.lookalikes, id) }))
+        .map(({ places, texts }) => (
           <li>
             <h3>{texts.title}</h3>
             <p>{texts.tip}</p>
             <ul>
-              {states.map((code) => (
+              {places.map((code) => (
                 <li>
-                  <Marker code={code} size={52} alt={alt(STATES[code].name)} />
+                  <Marker code={code} size={52} alt={alt(nameOf(content, code))} />
                   <span>
-                    <a href={statePath(locale, code)}>{STATES[code].name}</a>
+                    <a href={placePath(edition, atlas.places[code])}>{nameOf(content, code)}</a>
                     <br />
-                    {texts.states[code]}
+                    {texts.places[code]}
                   </span>
                 </li>
               ))}
             </ul>
           </li>
-        ),
-      )}
+        ))}
     </ul>
   </section>
 
-  <AdSlot locale={locale} place="street" />
+  <AdSlot locale={edition.locale} place="street" />
 
   <section class="band is-tinted">
     <h2>{t.markers}</h2>
     <p class="lead">{t.markersLead}</p>
     <ul class="markers">
-      {byName.map((code) => (
+      {codesByName(content).map((code) => (
         <li>
-          <a href={statePath(locale, code)}>
+          <a href={placePath(edition, atlas.places[code])}>
             <Marker code={code} size={84} alt="" />
-            {STATES[code].name}
+            {nameOf(content, code)}
           </a>
         </li>
       ))}
     </ul>
-    <a class="btn" href={gamePath(locale, 'street')}>
+    <a class="btn" href={gamePath(edition, 'street')}>
       {t.play}
     </a>
   </section>

@@ -1,0 +1,14 @@
+{/* Gabled houses along a canal: a street that could only be in Europe. */}
+<svg viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="320" height="130" fill="#a9d3ea"></rect>
+  <path d="M18 108V46l8-4v-9h10v-9h14v9h10v9l8 4v62z" fill="#8f3f34"></path>
+  <path d="M72 108V50l25-30 25 30v58z" fill="#e6c88f"></path>
+  <path d="M126 108V40q6-2 8-10 12-2 16-12 4 10 16 12 2 8 8 10v68z" fill="#3e4c56"></path>
+  <path d="M178 108V54l26-32 26 32v54z" fill="#b5654a"></path>
+  <path d="M234 108V44h8V34h10V24h16v10h10v10h8v64z" fill="#d9dde0"></path>
+  {[26, 46, 82, 102, 135, 155, 188, 210, 243, 265].map((x) =>
+    [56, 80].map((y) => <rect x={x} y={y} width="10" height="15" fill="#f5f1e4" />),
+  )}
+  <rect y="108" width="320" height="22" fill="#4d7c8a"></rect>
+  <rect y="104" width="320" height="6" fill="#5b5f61"></rect>
+</svg>

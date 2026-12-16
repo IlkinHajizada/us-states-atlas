@@ -1,17 +1,17 @@
 ---
-import type { Locale } from '@/config/locales';
 import LearningRoute from '@/components/LearningRoute';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
+import type { Edition } from '@/i18n/types';
 
-const { locale } = Astro.props as { locale: Locale };
-const { ui } = getContent(locale);
+const { edition } = Astro.props as { edition: Edition };
+const { ui } = getContent(edition);
 ---
 
-<Layout locale={locale} page="route" {...ui.pages.route}>
+<Layout edition={edition} page="route" {...ui.pages.route}>
   <section class="stage">
     <h1>{ui.route.heading}</h1>
     <p class="lead">{ui.route.lead}</p>
-    <LearningRoute client:load locale={locale} />
+    <LearningRoute client:load edition={edition} />
   </section>
 </Layout>

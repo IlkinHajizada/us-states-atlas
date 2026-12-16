@@ -1,5 +1,4 @@
-import { HOLIDAYS } from '@/data/atlas';
-import type { HolidayRule } from '@/data/types';
+import type { Holiday, HolidayRule } from '@/atlases/types';
 
 export function holidayDate(year: number, rule: HolidayRule): Date {
   if ('day' in rule) return new Date(year, rule.month - 1, rule.day);
@@ -13,14 +12,16 @@ export function holidayDate(year: number, rule: HolidayRule): Date {
   return first;
 }
 
-/** The next date of every federal holiday, soonest first. */
-export function upcomingHolidays(now: Date) {
+/** The next date of every holiday, soonest first. */
+export function upcomingHolidays(holidays: readonly Holiday[], now: Date) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const list = HOLIDAYS.map((holiday) => {
-    let date = holidayDate(today.getFullYear(), holiday.rule);
-    if (date < today) date = holidayDate(today.getFullYear() + 1, holiday.rule);
-    return { ...holiday, date };
-  }).sort((a, b) => a.date.getTime() - b.date.getTime());
+  const list = holidays
+    .map((holiday) => {
+      let date = holidayDate(today.getFullYear(), holiday.rule);
+      if (date < today) date = holidayDate(today.getFullYear() + 1, holiday.rule);
+      return { ...holiday, date };
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
   const daysLeft = Math.round(((list[0]?.date.getTime() ?? 0) - today.getTime()) / 86_400_000);
   return { list, daysLeft };
 }

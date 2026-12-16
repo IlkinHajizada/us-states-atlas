@@ -25,7 +25,7 @@ for (const element of document.querySelectorAll<HTMLElement>('[data-language]'))
   element.addEventListener('click', () => {
     remember(element.dataset['language'] as string);
     hint?.setAttribute('hidden', '');
-    // Keeps the chosen state (/#TX) or learning stop (?stop=…) in the other language.
+    // Keeps the chosen state (/abs/#TX) or learning stop (?stop=…) in the other language.
     if (element instanceof HTMLAnchorElement) {
       element.search = location.search;
       element.hash = location.hash;

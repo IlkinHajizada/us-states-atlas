@@ -38,7 +38,7 @@
   height: 150px;
   transition: transform 0.25s;
 }
-.games .us .state {
+.games .atlas-map .place {
   stroke: #fff;
   stroke-width: 1.5;
 }

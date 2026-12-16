@@ -1,0 +1,43 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { placePath } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
+import { regionColor } from '@/lib/colors';
+import { codesByName, nameOf, otherName, regionName } from '@/lib/names';
+
+const { edition } = Astro.props as { edition: Edition };
+const content = getContent(edition);
+const { atlas, ui, places } = content;
+---
+
+<Layout edition={edition} page="places" {...ui.pages.places}>
+  <section class="band">
+    <h1>{ui.pages.places.nav}</h1>
+    <p class="lead">{ui.pages.places.description}</p>
+    {atlas.regions.map((region) => (
+      <>
+        <h2 class="region-title" style={`--color:${regionColor(region)}`}>
+          {regionName(content, region)}
+        </h2>
+        <ul class="place-list">
+          {codesByName(content)
+            .filter((code) => atlas.places[code].region === region)
+            .map((code) => (
+              <li>
+                <a href={placePath(edition, atlas.places[code])}>
+                  <b>{code}</b>
+                  <span>
+                    <strong>{nameOf(content, code)}</strong>
+                    <small>
+                      {[otherName(content, code), places[code].capital].filter(Boolean).join(', ')}
+                    </small>
+                  </span>
+                </a>
+              </li>
+            ))}
+        </ul>
+      </>
+    ))}
+  </section>
+</Layout>

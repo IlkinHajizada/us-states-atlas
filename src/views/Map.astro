@@ -1,0 +1,16 @@
+---
+import AtlasExplorer from '@/components/AtlasExplorer';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import type { Edition } from '@/i18n/types';
+
+const { edition } = Astro.props as { edition: Edition };
+const { ui } = getContent(edition);
+---
+
+<Layout edition={edition} page="map" {...ui.pages.map}>
+  <section class="stage">
+    <h1 class="visually-hidden">{ui.atlas.heading}</h1>
+    <AtlasExplorer client:load edition={edition} />
+  </section>
+</Layout>

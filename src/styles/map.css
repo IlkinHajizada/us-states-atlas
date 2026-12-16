@@ -1,50 +1,65 @@
 .map {
   position: relative;
 }
-.us {
+.atlas-map {
   display: block;
   width: 100%;
   height: auto;
   -webkit-user-select: none;
   user-select: none;
 }
-.map .us {
+.map .atlas-map {
   touch-action: pan-y;
 }
-.map .us.is-zoomed {
+.map .atlas-map.is-zoomed {
   touch-action: none;
   cursor: grab;
 }
-/* Stroke and fill reach the shapes inside /us-map.svg by inheritance. */
-.us .state {
+/* Stroke and fill reach the shapes inside /maps/<atlas>.svg by inheritance. */
+.atlas-map .place {
   stroke: var(--sign);
   stroke-width: 1.2;
 }
-.map .state {
+.other-land {
+  fill: color-mix(in srgb, var(--land) 18%, var(--sign));
+  stroke: none;
+  pointer-events: none;
+}
+.map .place,
+.map .dot {
   cursor: pointer;
 }
-.map .state:hover {
+.map .dot circle:last-child,
+circle.dot {
+  stroke: var(--sign-deep);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.map .dot:hover circle:last-child {
+  stroke: #fff;
+}
+.map .place:hover {
   stroke: #fff;
   stroke-width: 2.4;
 }
-.us .state.is-selected {
+.atlas-map .place.is-selected {
   stroke: #fff;
   stroke-width: 3;
 }
-.us .hit {
+.atlas-map .hit {
   fill: transparent;
   stroke: transparent;
   cursor: pointer;
   pointer-events: all;
 }
-.us text {
+.atlas-map text {
   fill: var(--dark);
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
 }
-.us.is-moving .labels {
+.atlas-map.is-moving .labels {
   opacity: 0;
 }
 .callout {
@@ -55,7 +70,7 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
-.us .is-blinking {
+.atlas-map .is-blinking {
   animation: blink 0.5s steps(2, jump-none) 5 alternate;
 }
 @keyframes blink {
@@ -123,7 +138,7 @@
     display: flex;
     margin-top: 6px;
   }
-  .us .state.is-selected {
+  .atlas-map .place.is-selected {
     stroke-width: 2;
   }
 }

@@ -1,10 +1,12 @@
-import { STATES } from '@/data/atlas';
-import type { MapCode, RegionId, TimeZoneId } from '@/data/types';
+import type { Atlas, MapCode, PlaceCode, RegionId, TimeZoneId } from '@/atlases/types';
 
 /** Map colours as CSS variables; values are in src/styles/tokens.css. */
 export const regionColor = (region: RegionId) => `var(--region-${region})`;
 export const zoneColor = (zone: TimeZoneId) => `var(--zone-${zone})`;
-export const stateColor = (code: MapCode) => regionColor(code === 'DC' ? 'south' : STATES[code].region);
+/** The region, time zone and population of anything on the map. */
+export const onMap = (atlas: Atlas, code: MapCode) =>
+  atlas.district?.code === code ? atlas.district : atlas.places[code as PlaceCode];
+export const placeColor = (atlas: Atlas, code: MapCode) => regionColor(onMap(atlas, code).region);
 
 export const LAND = 'var(--land)';
 export const LAND_DIM = 'color-mix(in srgb, var(--land) 42%, var(--sign))';

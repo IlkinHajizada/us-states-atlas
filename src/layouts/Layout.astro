@@ -2,9 +2,10 @@
 import { Font } from 'astro:assets';
 import { PUBLIC_ADSENSE_CLIENT, PUBLIC_SUPPORT_URL } from 'astro:env/client';
 import { FALLBACK_LOCALE, LOCALE_INFO, LOCALES, type Locale } from '@/config/locales';
-import { getContent } from '@/i18n';
-import { pagePath, type PageId } from '@/i18n/routes';
-import { MAP_SPRITE } from '@/lib/geo';
+import { ATLAS_IDS } from '@/atlases/types';
+import { getCommon, getContent } from '@/i18n';
+import { pagePath, sitePath, type PageId } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import '@/styles/components.css';
@@ -12,37 +13,52 @@ import '@/styles/map.css';
 import '@/styles/games.css';
 import '@/styles/street.css';
 
-interface Props {
-  locale: Locale;
-  /** Section shown as current in the navigation. */
-  page?: PageId;
-  /** This page's address in another language. Needed when it is not simply `page`. */
-  path?: (locale: Locale) => string;
+type Props = {
   title: string;
   description: string;
   noindex?: boolean;
-}
+} & (
+  | {
+      /** The atlas the page belongs to, in the page's language. */
+      edition: Edition;
+      /** Section shown as current in the navigation. */
+      page: PageId;
+      /** This page's address in another language. Needed when it is not simply `page`. */
+      path?: (locale: Locale) => string;
+    }
+  | { locale: Locale; path: (locale: Locale) => string }
+);
 
-const { locale, page, title, description, noindex = false } = Astro.props;
-const path = Astro.props.path ?? ((other: Locale) => pagePath(other, page ?? 'home'));
+const { title, description, noindex = false } = Astro.props;
+const edition = 'edition' in Astro.props ? Astro.props.edition : undefined;
+const page = 'page' in Astro.props ? Astro.props.page : undefined;
+const locale = 'locale' in Astro.props ? Astro.props.locale : Astro.props.edition.locale;
+const path =
+  Astro.props.path ??
+  ((other: Locale) => (edition && page ? pagePath({ ...edition, locale: other }, page) : '/'));
 const absolute = (address: string) => new URL(address, Astro.site).href;
-const { ui } = getContent(locale);
-const NAV: PageId[] = ['home', 'states', 'route', 'games', 'street', 'about', 'plates'];
+const common = getCommon(locale);
+const content = edition && getContent(edition);
+const name = content?.ui.site.name ?? common.site.title;
+const NAV: PageId[] = ['map', 'places', 'route', 'games', 'street', 'about', 'plates'];
 const canonical = absolute(path(locale));
-const image = absolute(`/og/${locale}.png`);
+const image = absolute(`/og/${edition ? `${edition.atlas}-` : ''}${locale}.png`);
 // Cyrillic text needs its own font file; nobody else should wait for it.
 const fontParts = (locale === 'ru' ? ['cyrillic', 'latin'] : ['latin', 'latin-ext']).map((subset) => ({
   subset,
 }));
 const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
+/** --sign in src/styles/tokens.css. */
+const signColor =
+  edition?.atlas === 'europe' ? { light: '#17479e', dark: '#12306b' } : { light: '#00573f', dark: '#003d2d' };
 ---
 
 <!doctype html>
-<html lang={locale}>
+<html lang={locale} data-atlas={edition?.atlas}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} | {ui.site.name}</title>
+    <title>{title} | {name}</title>
     <meta name="description" content={description} />
     {noindex ? (
       <meta name="robots" content="noindex" />
@@ -56,16 +72,17 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
       </>
     )}
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={ui.site.name} />
+    <meta property="og:site_name" content={name} />
     <meta property="og:locale" content={LOCALE_INFO[locale].openGraph} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={image} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#00573f" />
+    <meta name="theme-color" content={signColor.light} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={signColor.dark} media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href={MAP_SPRITE} as="image" type="image/svg+xml" />
+    {content && <link rel="preload" href={content.atlas.map.sprite} as="image" type="image/svg+xml" />}
     <Font cssVariable="--font-body" preload={fontParts} />
     <Font cssVariable="--font-plate" preload={[{ subset: 'latin' }]} />
     {ads && (
@@ -80,18 +97,32 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
   </head>
   <body>
     <a class="skip" href="#main">
-      {ui.site.skip}
+      {common.site.skip}
     </a>
     <header>
       <div class="top">
-        <a class="brand" href={pagePath(locale, 'home')}>
-          {ui.site.name}
+        <a class="brand" href={sitePath(locale, 'home')}>
+          {common.site.title}
         </a>
-        <a class="counter" href={pagePath(locale, 'plates')} aria-label={ui.pages.plates.nav}>
-          <b data-plate-count>0</b> / 50 <span>{ui.site.plates}</span>
-        </a>
+        {edition && (
+          <nav class="atlases" aria-label={common.site.atlasNav}>
+            {ATLAS_IDS.map((atlas) => (
+              <a
+                href={pagePath({ atlas, locale }, page ?? 'map')}
+                aria-current={atlas === edition.atlas ? 'true' : undefined}
+              >
+                {common.site.atlases[atlas]}
+              </a>
+            ))}
+          </nav>
+        )}
+        {edition && content && (
+          <a class="counter" href={pagePath(edition, 'plates')} aria-label={content.ui.pages.plates.nav}>
+            <b data-plate-count>0</b> / {content.atlas.codes.length} <span>{common.site.plates}</span>
+          </a>
+        )}
         <details class="languages">
-          <summary aria-label={`${ui.site.language}: ${LOCALE_INFO[locale].label}`}>
+          <summary aria-label={`${common.site.language}: ${LOCALE_INFO[locale].label}`}>
             {locale.toUpperCase()}
           </summary>
           <ul>
@@ -111,33 +142,38 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
           </ul>
         </details>
       </div>
-      <nav class="scroll" aria-label={ui.site.nav}>
-        {NAV.map((id) => (
-          <a href={pagePath(locale, id)} aria-current={id === page ? 'page' : undefined}>
-            {ui.pages[id].nav}
-          </a>
-        ))}
-      </nav>
+      {edition && content && (
+        <nav class="scroll sections" aria-label={common.site.nav}>
+          {NAV.map((id) => (
+            <a href={pagePath(edition, id)} aria-current={id === page ? 'page' : undefined}>
+              {content.ui.pages[id].nav}
+            </a>
+          ))}
+        </nav>
+      )}
     </header>
     <main id="main">
       <noscript>
-        <p class="notice">{ui.site.noScript}</p>
+        <p class="notice">{common.site.noScript}</p>
       </noscript>
       <slot />
     </main>
     <footer>
-      <p>{ui.site.footer}</p>
-      <p>{ui.site.disclaimer}</p>
+      {content && <p>{content.ui.site.footer}</p>}
+      <p>{common.site.disclaimer}</p>
       <ul>
-        {(['sources', 'privacy'] as const).map((id) => (
+        {edition && content && (
           <li>
-            <a href={pagePath(locale, id)}>{ui.pages[id].nav}</a>
+            <a href={pagePath(edition, 'sources')}>{content.ui.pages.sources.nav}</a>
           </li>
-        ))}
+        )}
+        <li>
+          <a href={sitePath(locale, 'privacy')}>{common.pages.privacy.nav}</a>
+        </li>
         {PUBLIC_SUPPORT_URL && (
           <li>
             <a href={PUBLIC_SUPPORT_URL} rel="noopener">
-              {ui.site.support}
+              {common.site.support}
             </a>
           </li>
         )}
@@ -146,30 +182,32 @@ const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
     <div class="language-hint" data-language-hint hidden>
       {LOCALES.filter((other) => other !== locale).map((other) => (
         <a href={path(other)} hreflang={other} lang={other} data-language={other} hidden>
-          {getContent(other).ui.site.alsoHere}
+          {getCommon(other).site.alsoHere}
         </a>
       ))}
-      <button type="button" data-language={locale} aria-label={ui.site.close}>
+      <button type="button" data-language={locale} aria-label={common.site.close}>
         ×
       </button>
     </div>
     <script>
-      import type { Locale } from '@/config/locales';
       import { loadContent } from '@/i18n/client';
       import '@/lib/language';
-      import { getProgress, onProgress, ownedPlates } from '@/lib/progress';
+      import { editionOfPage } from '@/lib/page';
+      import { countPlates, getProgress, onProgress } from '@/lib/progress';
 
-      // Starts the download early; the interactive parts of the page wait for it.
-      void loadContent(document.documentElement.lang as Locale);
-
+      const edition = editionOfPage();
       const counter = document.querySelector('[data-plate-count]');
-      const update = () => {
-        if (counter) counter.textContent = String(ownedPlates(getProgress()).length);
-      };
-      update();
-      onProgress(update);
+      if (edition) {
+        // Starts the download early; the interactive parts of the page wait for it.
+        void loadContent(edition);
+        const update = () => {
+          if (counter) counter.textContent = String(countPlates(getProgress(edition.atlas)));
+        };
+        update();
+        onProgress(edition.atlas, update);
+      }
       // Keep the current tab visible on narrow screens without moving the page.
-      const current = document.querySelector<HTMLElement>('nav [aria-current]');
+      const current = document.querySelector<HTMLElement>('.sections [aria-current]');
       if (current?.parentElement) {
         current.parentElement.scrollLeft =
           current.offsetLeft - current.parentElement.clientWidth / 2 + current.offsetWidth / 2;

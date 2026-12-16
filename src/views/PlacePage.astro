@@ -1,0 +1,141 @@
+---
+import AdSlot from '@/components/AdSlot.astro';
+import RoadPhoto from '@/components/street/RoadPhoto.astro';
+import StaticMap from '@/components/map/StaticMap.astro';
+import { FactRows } from '@/components/place/FactRows';
+import { Plate } from '@/components/place/Plate';
+import { SpeakButton } from '@/components/place/SpeakButton';
+import { ClueText, StreetSigns } from '@/components/street/StreetBits';
+import type { PlaceCode } from '@/atlases/types';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { gamePath, pagePath, placePath } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
+import { neighborsOf } from '@/lib/graph';
+import { codesByName, nameOf, otherName } from '@/lib/names';
+import { topClues } from '@/lib/street';
+
+interface Props {
+  edition: Edition;
+  code: PlaceCode;
+}
+const { edition, code } = Astro.props;
+const content = getContent(edition);
+const { atlas, ui, places } = content;
+const t = ui.place;
+const place = atlas.places[code];
+const text = places[code];
+const name = nameOf(content, code);
+const other = otherName(content, code);
+const neighbors = neighborsOf(atlas, code);
+const byName = codesByName(content);
+const position = byName.indexOf(code);
+const previous = byName.at(position - 1) as PlaceCode;
+const next = byName[(position + 1) % byName.length] as PlaceCode;
+const breadcrumbs = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: ui.pages.places.nav,
+      item: new URL(pagePath(edition, 'places'), Astro.site),
+    },
+    { '@type': 'ListItem', position: 2, name },
+  ],
+};
+---
+
+<Layout
+  edition={edition}
+  page="places"
+  path={(locale) => placePath({ ...edition, locale }, place)}
+  title={t.title(name, other)}
+  description={t.description(name, text.capital, text.hook)}
+>
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(breadcrumbs)} />
+  <section class="stage">
+    <div class="split">
+      <div>
+        <p class="crumbs">
+          <a href={pagePath(edition, 'places')}>{t.all}</a>
+        </p>
+        <div class="place-heading">
+          <h1>
+            {name}
+            {other && <small>{other}</small>}
+          </h1>
+          <SpeakButton client:idle text={place.name} label={t.listen} />
+        </div>
+        <StaticMap
+          atlas={atlas}
+          colors={{ [code]: 'var(--yellow)', ...Object.fromEntries(neighbors.map((n) => [n, '#fff'])) }}
+          rest="var(--land-dim)"
+          stars={[{ code, color: '#b01c2e', size: 11 }]}
+          label={t.location(name)}
+        />
+      </div>
+      <div class="card">
+        <Plate content={content} code={code} />
+        <dl class="facts">
+          <FactRows rows={atlas.facts(content, code, 'page')} />
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="band place-story">
+    <div>
+      <h2>{t.remember}</h2>
+      <p class="hook">{text.hook}</p>
+      <p>{text.fact}</p>
+      <p>
+        {t.compareArea(place.areaKm2)}
+        {place.splitTimeZone && ` ${t.splitZone}`}
+      </p>
+    </div>
+    <div>
+      <h2>{neighbors.length ? t.neighbors(neighbors.length) : t.noNeighbors}</h2>
+      <ul class="neighbors">
+        {neighbors.map((n) => (
+          <li>
+            <a href={placePath(edition, atlas.places[n])}>{nameOf(content, n)}</a>
+          </li>
+        ))}
+      </ul>
+      <a class="btn" href={gamePath(edition, 'find')}>
+        {t.practice}
+      </a>
+    </div>
+  </section>
+
+  <AdSlot locale={edition.locale} place="place" />
+
+  <section class="band is-tinted">
+    <h2>{ui.streetCard.heading}</h2>
+    <p class="lead">{text.landscape}</p>
+    <div class="street">
+      <RoadPhoto code={code} edition={edition} />
+      <StreetSigns code={code} content={content} />
+      <ul class="clues">
+        {topClues(atlas, code, 10).map(({ clue, strength }) => (
+          <li>
+            <ClueText id={clue.id} content={content} strength={strength} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <nav class="band pager" aria-label={t.all}>
+    <a href={placePath(edition, atlas.places[previous])} rel="prev">
+      <small>{t.previous}</small>
+      {nameOf(content, previous)}
+    </a>
+    <a href={placePath(edition, atlas.places[next])} rel="next">
+      <small>{t.next}</small>
+      {nameOf(content, next)}
+    </a>
+  </nav>
+</Layout>

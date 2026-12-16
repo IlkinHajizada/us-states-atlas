@@ -1,18 +1,19 @@
 ---
-import type { Locale } from '@/config/locales';
 import PhotoCredit from '@/components/street/PhotoCredit.astro';
-import { PHOTO_CODES, photoOf } from '@/data/photos';
-import { STATES } from '@/data/atlas';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
-import { statePath } from '@/i18n/routes';
+import { placePath } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
+import { nameOf } from '@/lib/names';
+import { photoCodes, photoOf } from '@/lib/photos';
 
-const { locale } = Astro.props as { locale: Locale };
-const { ui } = getContent(locale);
+const { edition } = Astro.props as { edition: Edition };
+const content = getContent(edition);
+const { atlas, ui } = content;
 const t = ui.sources;
 ---
 
-<Layout locale={locale} page="sources" {...ui.pages.sources}>
+<Layout edition={edition} page="sources" {...ui.pages.sources}>
   <section class="band prose">
     <h1>{ui.pages.sources.title}</h1>
     <h2>{t.facts}</h2>
@@ -27,12 +28,13 @@ const t = ui.sources;
     <h2>{t.photos}</h2>
     <p>{t.photosLead}</p>
     <ul class="credits">
-      {PHOTO_CODES.map((code) => {
-        const photo = photoOf(code);
+      {photoCodes(atlas.id).map((code) => {
+        const photo = photoOf(atlas.id, code);
         return (
           photo && (
             <li>
-              <a href={statePath(locale, code)}>{STATES[code].name}</a>: <PhotoCredit photo={photo} />
+              <a href={placePath(edition, atlas.places[code])}>{nameOf(content, code)}</a>:{' '}
+              <PhotoCredit photo={photo} />
             </li>
           )
         );

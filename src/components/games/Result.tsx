@@ -1,12 +1,10 @@
 import { useEffect } from 'react';
-import type { Locale } from '@/config/locales';
-import { STATES } from '@/data/atlas';
 import type { Content } from '@/i18n/types';
 import { pagePath } from '@/i18n/routes';
-import { textOf } from '@/lib/names';
+import { nameOf, textOf } from '@/lib/names';
 import { completeStop, saveBest } from '@/lib/progress';
 import { PASS_PERCENT, type Question, type QuizId } from '@/lib/quiz';
-import { Plate } from '../state/Plate';
+import { Plate } from '../place/Plate';
 import type { Session, Summary } from './types';
 
 interface Props {
@@ -14,12 +12,12 @@ interface Props {
   session: Session;
   summary: Summary;
   content: Content;
-  locale: Locale;
   onAgain: () => void;
   onRedo: () => void;
 }
 
-export function Result({ quiz, session, summary, content, locale, onAgain, onRedo }: Props) {
+export function Result({ quiz, session, summary, content, onAgain, onRedo }: Props) {
+  const { atlas, edition } = content;
   const t = content.ui.games.result;
   const total = session.questions.length;
   const { correct, points, missed, won, seconds } = summary;
@@ -29,9 +27,9 @@ export function Result({ quiz, session, summary, content, locale, onAgain, onRed
   const { stop, ranked } = session;
 
   useEffect(() => {
-    if (stop && passed) completeStop(stop);
-    if (ranked) saveBest(quiz, percent);
-  }, [passed, percent, quiz, ranked, stop]);
+    if (stop && passed) completeStop(atlas.id, stop);
+    if (ranked) saveBest(atlas.id, quiz, percent);
+  }, [atlas.id, passed, percent, quiz, ranked, stop]);
 
   const heading =
     stop && passed
@@ -48,7 +46,8 @@ export function Result({ quiz, session, summary, content, locale, onAgain, onRed
     if (question.kind === 'civics') {
       return `${question.text} ${question.options.find((o) => o.correct)?.label ?? ''}`;
     }
-    const { name, capital } = STATES[question.state];
+    const name = nameOf(content, question.place);
+    const { capital } = content.places[question.place];
     return question.kind === 'capital' ? t.missedCapital(name, capital) : name;
   };
 
@@ -64,7 +63,7 @@ export function Result({ quiz, session, summary, content, locale, onAgain, onRed
           <h3>{t.won}</h3>
           <div className="plates">
             {won.map((code) => (
-              <Plate key={code} code={code} />
+              <Plate key={code} content={content} code={code} />
             ))}
           </div>
         </div>
@@ -86,14 +85,14 @@ export function Result({ quiz, session, summary, content, locale, onAgain, onRed
           </button>
         )}
         {stop && (
-          <a className={missed.length ? 'btn is-outline' : 'btn'} href={pagePath(locale, 'route')}>
+          <a className={missed.length ? 'btn is-outline' : 'btn'} href={pagePath(edition, 'route')}>
             {t.toRoute}
           </a>
         )}
         <button type="button" className={missed.length || stop ? 'btn is-outline' : 'btn'} onClick={onAgain}>
           {t.again}
         </button>
-        <a className="btn is-outline" href={pagePath(locale, 'games')}>
+        <a className="btn is-outline" href={pagePath(edition, 'games')}>
           {content.ui.games.back}
         </a>
       </div>

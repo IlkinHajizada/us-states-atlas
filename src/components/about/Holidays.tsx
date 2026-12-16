@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { Locale } from '@/config/locales';
 import { useContent } from '@/i18n/client';
+import type { Edition } from '@/i18n/types';
 import { upcomingHolidays } from '@/lib/holidays';
 import { textOf } from '@/lib/names';
 
 /** Dates depend on the visitor's day, so the order is worked out in the browser. */
-export default function Holidays({ locale }: { locale: Locale }) {
-  const { ui, about } = useContent(locale);
+export default function Holidays({ edition }: { edition: Edition }) {
+  const { atlas, ui, about } = useContent(edition);
   const t = ui.about.holidays;
   const [now, setNow] = useState<Date>();
   useEffect(() => {
@@ -14,7 +14,7 @@ export default function Holidays({ locale }: { locale: Locale }) {
     return () => window.clearTimeout(timer);
   }, []);
   // A fixed date keeps the server-built list complete and readable before that.
-  const { list, daysLeft } = upcomingHolidays(now ?? new Date(2026, 0, 1));
+  const { list, daysLeft } = upcomingHolidays(atlas.holidays, now ?? new Date(2026, 0, 1));
   const first = list[0];
   return (
     <>

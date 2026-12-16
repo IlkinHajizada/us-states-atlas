@@ -1,0 +1,16 @@
+---
+/** The flag of Europe. */
+import { starPoints } from '@/lib/geo';
+
+const stars = Array.from({ length: 12 }, (_, i) => {
+  const angle = (Math.PI * i) / 6;
+  return starPoints(160 + 46 * Math.sin(angle), 65 - 46 * Math.cos(angle), 9);
+});
+---
+
+<svg viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="320" height="130" fill="#039"></rect>
+  {stars.map((points) => (
+    <polygon points={points} fill="#fc0" />
+  ))}
+</svg>

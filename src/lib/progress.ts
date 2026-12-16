@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { CODES } from '@/data/atlas';
-import { isStateCode, type StateCode, type StopId } from '@/data/types';
+import { ATLAS_IDS, PLACE_CODES, type AtlasId, type PlaceCode, type StopId } from '@/atlases/types';
 import type { GameId } from '@/i18n/routes';
 
-/** What the visitor has learned. Stored only in this browser. */
+/** What the visitor has learned in one atlas. Stored only in this browser. */
 export interface Progress {
-  states: Partial<Record<StateCode, { place?: boolean; capital?: boolean }>>;
+  places: Partial<Record<PlaceCode, { place?: boolean; capital?: boolean }>>;
   stops: StopId[];
   /** Percent, points or a count, depending on the game. */
   best: Partial<Record<GameId, number>>;
@@ -13,96 +12,106 @@ export interface Progress {
 
 export type Skill = 'place' | 'capital';
 
-const KEY = 'us-states-atlas:v1';
-const EMPTY: Progress = { states: {}, stops: [], best: {} };
+const KEYS: Record<AtlasId, string> = { us: 'us-states-atlas:v1', europe: 'us-states-atlas:europe:v1' };
+const EMPTY: Progress = { places: {}, stops: [], best: {} };
 
 /** Reads stored progress and drops anything that does not have the expected shape. */
-export function parseProgress(raw: string | null): Progress {
+export function parseProgress(atlas: AtlasId, raw: string | null): Progress {
   if (!raw) return EMPTY;
   try {
-    const data = JSON.parse(raw) as Partial<Progress> | null;
+    // The places were called "states" while the US was the only atlas.
+    const data = JSON.parse(raw) as (Partial<Progress> & { states?: Progress['places'] }) | null;
     if (!data || typeof data !== 'object') return EMPTY;
-    const states: Progress['states'] = {};
-    for (const [code, skills] of Object.entries(data.states ?? {})) {
-      if (isStateCode(code) && skills) {
-        states[code] = { place: skills.place === true, capital: skills.capital === true };
-      }
+    const stored = data.places ?? data.states ?? {};
+    const places: Progress['places'] = {};
+    for (const code of PLACE_CODES[atlas]) {
+      const skills = stored[code];
+      if (skills) places[code] = { place: skills.place === true, capital: skills.capital === true };
     }
     const best = Object.fromEntries(
       Object.entries(data.best ?? {}).filter(([, value]) => Number.isFinite(value)),
     );
-    return { states, stops: Array.isArray(data.stops) ? data.stops : [], best };
+    return { places, stops: Array.isArray(data.stops) ? data.stops : [], best };
   } catch {
     return EMPTY;
   }
 }
 
-let current: Progress | undefined;
-const listeners = new Set<() => void>();
+function createStore(atlas: AtlasId) {
+  const key = KEYS[atlas];
+  const listeners = new Set<() => void>();
+  let current: Progress | undefined;
 
-const read = (): Progress => {
-  if (current) return current;
-  try {
-    current = parseProgress(localStorage.getItem(KEY));
-  } catch {
-    current = EMPTY; // storage is blocked, play on without saving
-  }
-  return current;
-};
-
-function write(next: Progress) {
-  current = next;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // storage is blocked or full
-  }
-  listeners.forEach((listener) => listener());
+  const read = (): Progress => {
+    if (current) return current;
+    try {
+      current = parseProgress(atlas, localStorage.getItem(key));
+    } catch {
+      current = EMPTY; // storage is blocked, play on without saving
+    }
+    return current;
+  };
+  const write = (next: Progress) => {
+    current = next;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // storage is blocked or full
+    }
+    listeners.forEach((listener) => listener());
+  };
+  const subscribe = (listener: () => void) => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== key && event.key !== null) return;
+      current = undefined;
+      listener();
+    };
+    listeners.add(listener);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      listeners.delete(listener);
+      window.removeEventListener('storage', onStorage);
+    };
+  };
+  return { read, write, subscribe };
 }
 
-function subscribe(listener: () => void) {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== KEY && event.key !== null) return;
-    current = undefined;
-    listener();
-  };
-  listeners.add(listener);
-  window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
-  };
-}
+const stores = Object.fromEntries(ATLAS_IDS.map((id) => [id, createStore(id)])) as Record<
+  AtlasId,
+  ReturnType<typeof createStore>
+>;
 
-export const useProgress = () => useSyncExternalStore(subscribe, read, () => EMPTY);
-export const getProgress = read;
-export const onProgress = subscribe;
+export const useProgress = (atlas: AtlasId) =>
+  useSyncExternalStore(stores[atlas].subscribe, stores[atlas].read, () => EMPTY);
+export const getProgress = (atlas: AtlasId) => stores[atlas].read();
+export const onProgress = (atlas: AtlasId, listener: () => void) => stores[atlas].subscribe(listener);
 
-export const hasSkill = (p: Progress, code: StateCode, skill: Skill) => p.states[code]?.[skill] === true;
+export const hasSkill = (p: Progress, code: PlaceCode, skill: Skill) => p.places[code]?.[skill] === true;
 /** A plate is earned when both the place and the capital are known. */
-export const ownsPlate = (p: Progress, code: StateCode) =>
+export const ownsPlate = (p: Progress, code: PlaceCode) =>
   hasSkill(p, code, 'place') && hasSkill(p, code, 'capital');
-export const ownedPlates = (p: Progress) => CODES.filter((code) => ownsPlate(p, code));
+export const countPlates = (p: Progress) =>
+  Object.values(p.places).filter((skills) => skills.place && skills.capital).length;
 
 /** Saves an answer. Returns true when it earned a new plate. */
-export function recordAnswer(code: StateCode, skill: Skill, correct: boolean): boolean {
-  const before = read();
+export function recordAnswer(atlas: AtlasId, code: PlaceCode, skill: Skill, correct: boolean): boolean {
+  const before = getProgress(atlas);
   const next = {
     ...before,
-    states: { ...before.states, [code]: { ...before.states[code], [skill]: correct } },
+    places: { ...before.places, [code]: { ...before.places[code], [skill]: correct } },
   };
-  write(next);
+  stores[atlas].write(next);
   return !ownsPlate(before, code) && ownsPlate(next, code);
 }
 
-export function completeStop(stop: StopId) {
-  const p = read();
-  if (!p.stops.includes(stop)) write({ ...p, stops: [...p.stops, stop] });
+export function completeStop(atlas: AtlasId, stop: StopId) {
+  const p = getProgress(atlas);
+  if (!p.stops.includes(stop)) stores[atlas].write({ ...p, stops: [...p.stops, stop] });
 }
 
-export function saveBest(game: GameId, score: number) {
-  const p = read();
-  if (score > (p.best[game] ?? 0)) write({ ...p, best: { ...p.best, [game]: score } });
+export function saveBest(atlas: AtlasId, game: GameId, score: number) {
+  const p = getProgress(atlas);
+  if (score > (p.best[game] ?? 0)) stores[atlas].write({ ...p, best: { ...p.best, [game]: score } });
 }
 
-export const resetProgress = () => write(EMPTY);
+export const resetProgress = (atlas: AtlasId) => stores[atlas].write(EMPTY);

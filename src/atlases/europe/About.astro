@@ -1,0 +1,105 @@
+---
+import { getContent } from '@/i18n';
+import type { Edition } from '@/i18n/types';
+import { starPoints } from '@/lib/geo';
+import AboutPage from '@/views/About.astro';
+import CodeFinder from './CodeFinder';
+import type { EuropeUi } from './types';
+
+const { edition } = Astro.props as { edition: Edition };
+const { atlas, ui } = getContent<EuropeUi['own']>(edition);
+const t = ui.own.union;
+
+// The flag is 3:2. The stars stand like the hours on a clock, on a circle of a third of its height.
+const stars = Array.from({ length: 12 }, (_, i) => {
+  const angle = (Math.PI * i) / 6;
+  return starPoints(900 + 400 * Math.sin(angle), 600 - 400 * Math.cos(angle), 66.7);
+});
+/** Seats in a half circle, 720 in ten rows. */
+const ROWS = 10;
+const radii = Array.from({ length: ROWS }, (_, row) => 62 + row * 8.6);
+const total = radii.reduce((a, b) => a + b, 0);
+const perRow = radii.map((radius) => Math.round((720 * radius) / total));
+perRow[ROWS - 1] = (perRow[ROWS - 1] ?? 0) + 720 - perRow.reduce((a, b) => a + b, 0);
+const seats = radii
+  .flatMap((radius, row) =>
+    Array.from({ length: perRow[row] ?? 0 }, (_, i) => ({
+      radius,
+      angle: (Math.PI * i) / ((perRow[row] ?? 2) - 1),
+    })),
+  )
+  .sort((a, b) => a.angle - b.angle)
+  .map(({ radius, angle }) => [160 - radius * Math.cos(angle), 144 - radius * Math.sin(angle)]);
+/** Everywhere the capital is not the largest city. */
+const traps = atlas.codes.filter((code) => atlas.places[code].capital !== atlas.places[code].largestCity);
+---
+
+<AboutPage edition={edition} traps={traps}>
+  <Fragment slot="flag">
+    <svg class="flag" viewBox="0 0 1800 1200" role="img" aria-label={ui.about.flag.alt}>
+      <rect width="1800" height="1200" fill="#039"></rect>
+      {stars.map((points) => (
+        <polygon points={points} fill="#fc0" />
+      ))}
+    </svg>
+  </Fragment>
+
+  <Fragment slot="system">
+    <section class="band is-blue">
+      <h2>{t.heading}</h2>
+      <p class="lead">{t.lead}</p>
+      <div class="columns is-three branches">
+        <div>
+          <svg viewBox="0 0 320 150" role="img" aria-label={t.commission.alt}>
+            {Array.from({ length: 27 }, (_, i) => (
+              <g transform={`translate(${26 + (i % 9) * 33.5} ${22 + Math.floor(i / 9) * 48})`}>
+                <circle r="9" fill={i ? '#fff' : '#ffc72c'} />
+                <path d="M-13 24q0-13 13-13t13 13z" fill={i ? '#fff' : '#ffc72c'} />
+              </g>
+            ))}
+          </svg>
+          <h3>{t.commission.title}</h3>
+          <p>{t.commission.text}</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 320 150" role="img" aria-label={t.parliament.alt}>
+            {seats.map(([x, y], i) => (
+              <circle cx={x} cy={y} r="2.7" fill={i < 361 ? '#ffc72c' : '#fff'} />
+            ))}
+            <text x="160" y="128" font-size="30" font-weight="800" fill="#fff" text-anchor="middle">
+              361
+            </text>
+            <text x="160" y="145" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">
+              {t.parliament.majority}
+            </text>
+          </svg>
+          <h3>{t.parliament.title}</h3>
+          <p>{t.parliament.text}</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 320 150" role="img" aria-label={t.council.alt}>
+            {[
+              { y: 34, share: 15 / 27, text: t.council.states },
+              { y: 106, share: 0.65, text: t.council.people },
+            ].map(({ y, share, text }) => (
+              <>
+                <text x="0" y={y - 10} font-size="17" font-weight="700" fill="#fff">
+                  {text}
+                </text>
+                <rect y={y} width="320" height="34" rx="6" fill="#ffffff40" />
+                <rect y={y} width={320 * share} height="34" rx="6" fill="#ffc72c" />
+              </>
+            ))}
+          </svg>
+          <h3>{t.council.title}</h3>
+          <p>{t.council.text}</p>
+        </div>
+      </div>
+    </section>
+  </Fragment>
+
+  <Fragment slot="tool">
+    <h2>{ui.own.finder.heading}</h2>
+    <CodeFinder client:visible edition={edition} />
+  </Fragment>
+</AboutPage>

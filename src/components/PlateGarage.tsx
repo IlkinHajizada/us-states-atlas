@@ -1,30 +1,28 @@
 import { useState } from 'react';
-import type { Locale } from '@/config/locales';
-import { CODES, STATES } from '@/data/atlas';
 import { useContent } from '@/i18n/client';
-import { gamePath, statePath } from '@/i18n/routes';
-import { hasSkill, ownedPlates, ownsPlate, resetProgress, useProgress } from '@/lib/progress';
-import { Plate } from './state/Plate';
+import { gamePath, placePath } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
+import { codesByName, nameOf } from '@/lib/names';
+import { countPlates, hasSkill, ownsPlate, resetProgress, useProgress } from '@/lib/progress';
+import { Plate } from './place/Plate';
 
-export default function PlateGarage({ locale }: { locale: Locale }) {
-  const { ui } = useContent(locale);
+export default function PlateGarage({ edition }: { edition: Edition }) {
+  const content = useContent(edition);
+  const { atlas, ui } = content;
   const t = ui.plates;
-  const progress = useProgress();
+  const progress = useProgress(atlas.id);
   const [confirming, setConfirming] = useState(false);
-  const order = [...CODES].sort(
-    (a, b) =>
-      +ownsPlate(progress, b) - +ownsPlate(progress, a) || STATES[a].name.localeCompare(STATES[b].name),
-  );
+  const order = codesByName(content).sort((a, b) => +ownsPlate(progress, b) - +ownsPlate(progress, a));
   const reset = () => {
-    if (confirming) resetProgress();
+    if (confirming) resetProgress(atlas.id);
     setConfirming(!confirming);
   };
   return (
     <>
-      <h1>{t.heading(ownedPlates(progress).length)}</h1>
+      <h1>{t.heading(countPlates(progress))}</h1>
       <p className="lead">{t.lead}</p>
       <div className="row">
-        <a className="btn" href={`${gamePath(locale, 'mixed')}?pool=weak`}>
+        <a className="btn" href={`${gamePath(edition, 'mixed')}?pool=weak`}>
           {t.practice}
         </a>
         <button type="button" className="btn is-outline" onClick={reset}>
@@ -34,8 +32,8 @@ export default function PlateGarage({ locale }: { locale: Locale }) {
       <ul className="plates">
         {order.map((code) => (
           <li key={code}>
-            <a href={statePath(locale, code)} aria-label={STATES[code].name}>
-              <Plate code={code} earned={ownsPlate(progress, code)} />
+            <a href={placePath(edition, atlas.places[code])} aria-label={nameOf(content, code)}>
+              <Plate content={content} code={code} earned={ownsPlate(progress, code)} />
             </a>
             <p>
               <span>

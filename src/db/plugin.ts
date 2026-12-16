@@ -1,21 +1,25 @@
 import type { Plugin } from 'vite';
-import type { Locale } from '../config/locales.ts';
+import { ATLAS_IDS, type AtlasId } from '../atlases/types.ts';
+import { LOCALES, type Locale } from '../config/locales.ts';
 import { DB_FILE, openDb, type Db } from './connection.ts';
 import { readFacts, readPhotos, readTexts } from './queries.ts';
 
 const PREFIX = 'virtual:atlas/';
 
 function read(db: Db, name: string) {
-  if (name === 'facts') return readFacts(db);
-  if (name === 'photos') return readPhotos(db);
-  if (name.startsWith('texts/')) return readTexts(db, name.slice('texts/'.length) as Locale);
+  const [atlas, table, locale] = name.split('/') as [AtlasId, string, Locale];
+  if (ATLAS_IDS.includes(atlas)) {
+    if (table === 'facts') return readFacts(db, atlas);
+    if (table === 'photos') return readPhotos(db, atlas);
+    if (table === 'texts' && LOCALES.includes(locale)) return readTexts(db, atlas, locale);
+  }
   throw new Error(`Unknown module: ${PREFIX}${name}`);
 }
 
 /**
- * Serves the database as modules: virtual:atlas/facts, virtual:atlas/photos and
- * virtual:atlas/texts/<locale>. They are read while the site is built, so visitors never wait
- * for the database. The dev server reads them again whenever the file changes.
+ * Serves the database as modules: virtual:atlas/<atlas>/facts, …/photos and …/texts/<locale>.
+ * They are read while the site is built, so visitors never wait for the database. The dev server
+ * reads them again whenever the file changes.
  */
 export const atlasDb = (): Plugin => ({
   name: 'atlas-db',

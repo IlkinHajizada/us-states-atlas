@@ -1,16 +1,105 @@
 ---
+/** The way in: which map? Two signs at a fork, each with its own map on it. */
+import { ATLAS_IDS, type MapCode } from '@/atlases/types';
+import StaticMap from '@/components/map/StaticMap.astro';
 import type { Locale } from '@/config/locales';
-import AtlasExplorer from '@/components/AtlasExplorer';
 import Layout from '@/layouts/Layout.astro';
-import { getContent } from '@/i18n';
+import { getCommon, getContent } from '@/i18n';
+import { pagePath, sitePath } from '@/i18n/routes';
+import { placeColor } from '@/lib/colors';
 
 const { locale } = Astro.props as { locale: Locale };
-const { ui } = getContent(locale);
+const { pages, site } = getCommon(locale);
+const signs = ATLAS_IDS.map((id) => {
+  const edition = { atlas: id, locale };
+  const { atlas } = getContent(edition);
+  const colors: Partial<Record<MapCode, string>> = Object.fromEntries(
+    atlas.codes.map((code) => [code, placeColor(atlas, code)]),
+  );
+  return { id, atlas, colors, href: pagePath(edition, 'map') };
+});
 ---
 
-<Layout locale={locale} page="home" {...ui.pages.home}>
-  <section class="stage">
-    <h1 class="visually-hidden">{ui.atlas.heading}</h1>
-    <AtlasExplorer client:load locale={locale} />
+<Layout locale={locale} path={(other) => sitePath(other, 'home')} {...pages.home}>
+  <section class="stage fork">
+    <h1>{site.chooser}</h1>
+    <p class="lead">{site.chooserLead}</p>
+    <ul>
+      {signs.map(({ id, atlas, colors, href }) => (
+        <li data-atlas={id}>
+          <a href={href}>
+            <span>
+              <strong>{site.atlases[id]}</strong>
+              <small>{site.contents[id]}</small>
+            </span>
+            <StaticMap atlas={atlas} colors={colors} />
+            <em>
+              <b data-plates={id}>0</b> / {atlas.codes.length} {site.plates}
+            </em>
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 </Layout>
+
+<script>
+  import type { AtlasId } from '@/atlases/types';
+  import { countPlates, getProgress } from '@/lib/progress';
+
+  for (const element of document.querySelectorAll<HTMLElement>('[data-plates]')) {
+    element.textContent = String(countPlates(getProgress(element.dataset['plates'] as AtlasId)));
+  }
+</script>
+
+<style>
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 20px;
+    margin-top: 24px;
+  }
+  a {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 14px;
+    height: 100%;
+    padding: 22px 24px 18px;
+    border-radius: 22px;
+    background: var(--sign);
+    box-shadow:
+      inset 0 0 0 4px var(--sign),
+      inset 0 0 0 8px #fff;
+    text-decoration: none;
+  }
+  a:hover {
+    background: var(--sign-deep);
+  }
+  span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 4px 6px 0;
+  }
+  strong {
+    font-size: clamp(32px, 5vw, 56px);
+    line-height: 1;
+  }
+  small {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  em {
+    padding-inline: 6px;
+    font-style: normal;
+    font-weight: 600;
+  }
+  b {
+    color: var(--yellow);
+    font: 700 26px/1 var(--font-plate);
+  }
+  a :global(.atlas-map) {
+    align-self: center;
+    max-height: 46vh;
+  }
+</style>

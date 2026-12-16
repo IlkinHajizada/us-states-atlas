@@ -1,25 +1,25 @@
 ---
 import { Picture } from 'astro:assets';
-import type { Locale } from '@/config/locales';
 import PhotoCredit from './PhotoCredit.astro';
-import { photoOf } from '@/data/photos';
-import type { StateCode } from '@/data/types';
+import type { PlaceCode } from '@/atlases/types';
+import type { Edition } from '@/i18n/types';
+import { photoOf } from '@/lib/photos';
 
-const { code, locale } = Astro.props as { code: StateCode; locale: Locale };
-const photo = photoOf(code);
+const { code, edition } = Astro.props as { code: PlaceCode; edition: Edition };
+const photo = photoOf(edition.atlas, code);
 ---
 
 {photo && (
   <figure class="road-photo">
     <Picture
       src={photo.image}
-      alt={photo.caption[locale]}
+      alt={photo.caption[edition.locale]}
       widths={[400, 800]}
       sizes="(min-width: 900px) 400px, 92vw"
       formats={['webp']}
     />
     <figcaption>
-      {photo.caption[locale]}. <PhotoCredit photo={photo} />
+      {photo.caption[edition.locale]}. <PhotoCredit photo={photo} />
     </figcaption>
   </figure>
 )}

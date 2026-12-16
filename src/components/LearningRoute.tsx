@@ -1,50 +1,51 @@
 import { useEffect, useState } from 'react';
-import type { Locale } from '@/config/locales';
-import { STATES, STOPS } from '@/data/atlas';
-import type { MapCode, StateCode, StateGroup } from '@/data/types';
+import type { MapCode, PlaceCode, PlaceGroup } from '@/atlases/types';
 import { useContent } from '@/i18n/client';
 import { gamePath } from '@/i18n/routes';
-import { LAND_DIM, stateColor } from '@/lib/colors';
-import { fitStates, HOME } from '@/lib/geo';
-import { localName, textOf } from '@/lib/names';
+import type { Edition } from '@/i18n/types';
+import { LAND_DIM, placeColor } from '@/lib/colors';
+import { fitPlaces } from '@/lib/geo';
+import { isPlace, nameOf, otherName, textOf } from '@/lib/names';
 import { getProgress, useProgress } from '@/lib/progress';
-import { UsMap } from './map/UsMap';
-import { Plate } from './state/Plate';
-import { SpeakButton } from './state/SpeakButton';
+import { InteractiveMap } from './map/InteractiveMap';
+import { FactRows } from './place/FactRows';
+import { Plate } from './place/Plate';
+import { SpeakButton } from './place/SpeakButton';
 
-const VIEWS = STOPS.map(({ states }) => (states.includes('AK') ? HOME : fitStates(states, 34, 260)));
-
-export default function LearningRoute({ locale }: { locale: Locale }) {
-  const { ui, states: texts, about } = useContent(locale);
+export default function LearningRoute({ edition }: { edition: Edition }) {
+  const content = useContent(edition);
+  const { atlas, ui, places: texts, about } = content;
+  const { stops } = atlas;
   const t = ui.route;
-  const progress = useProgress();
+  const progress = useProgress(atlas.id);
   const [position, setPosition] = useState({ stop: 0, card: 0 });
 
   // Start at the first stop that is still open.
   useEffect(() => {
-    const open = STOPS.findIndex((stop) => !getProgress().stops.includes(stop.id));
+    const open = stops.findIndex((stop) => !getProgress(atlas.id).stops.includes(stop.id));
     const timer = window.setTimeout(() => open > 0 && setPosition({ stop: open, card: 0 }));
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [atlas.id, stops]);
 
-  const stop = (STOPS[position.stop] ?? STOPS[0]) as StateGroup;
-  const codes = stop.states;
-  const code = codes[position.card] ?? (codes[0] as StateCode);
-  const state = STATES[code];
+  const stop = (stops[position.stop] ?? stops[0]) as PlaceGroup;
+  const codes = stop.places;
+  const code = codes[position.card] ?? (codes[0] as PlaceCode);
+  const other = otherName(content, code);
   const last = position.card === codes.length - 1;
-  const testUrl = `${gamePath(locale, 'mixed')}?stop=${stop.id}`;
+  const testUrl = `${gamePath(edition, 'mixed')}?stop=${stop.id}`;
   const turn = (by: number) => setPosition((p) => ({ ...p, card: p.card + by }));
 
   const pick = (picked: MapCode) => {
-    const index = STOPS.findIndex((s) => (s.states as readonly MapCode[]).includes(picked));
-    const found = STOPS[index];
-    if (found) setPosition({ stop: index, card: (found.states as readonly MapCode[]).indexOf(picked) });
+    if (!isPlace(content, picked)) return;
+    const index = stops.findIndex((s) => s.places.includes(picked));
+    const found = stops[index];
+    if (found) setPosition({ stop: index, card: found.places.indexOf(picked) });
   };
 
   return (
     <>
       <ol className="stops scroll">
-        {STOPS.map(({ id, states }, i) => {
+        {stops.map(({ id, places }, i) => {
           const done = progress.stops.includes(id);
           return (
             <li key={id}>
@@ -54,7 +55,7 @@ export default function LearningRoute({ locale }: { locale: Locale }) {
                 aria-pressed={i === position.stop}
                 onClick={() => setPosition({ stop: i, card: 0 })}
               >
-                <b>{done ? '✓' : states.length}</b>
+                <b>{done ? '✓' : places.length}</b>
                 {textOf(about.stops, id).name}
                 {done && <span className="visually-hidden"> ({t.done})</span>}
               </button>
@@ -63,12 +64,12 @@ export default function LearningRoute({ locale }: { locale: Locale }) {
         })}
       </ol>
       <div className="split">
-        <UsMap
-          t={ui.map}
-          fill={(c) => ((codes as readonly MapCode[]).includes(c) ? stateColor(c) : LAND_DIM)}
+        <InteractiveMap
+          content={content}
+          fill={(c) => ((codes as readonly MapCode[]).includes(c) ? placeColor(atlas, c) : LAND_DIM)}
           labels={new Set<MapCode>(codes)}
           selected={code}
-          view={VIEWS[position.stop] ?? HOME}
+          view={fitPlaces(atlas.map, codes, 34, 260)}
           onPick={pick}
         />
         <div className="card" aria-live="polite">
@@ -76,19 +77,16 @@ export default function LearningRoute({ locale }: { locale: Locale }) {
             {textOf(about.stops, stop.id).text}{' '}
             <span className="nowrap">{t.card(position.card + 1, codes.length)}</span>
           </p>
-          <Plate code={code} />
+          <Plate content={content} code={code} />
           <h2 className="card-title">
             <span>
-              {state.name}
-              {localName(code, texts) && <small>{localName(code, texts)}</small>}
+              {nameOf(content, code)}
+              {other && <small>{other}</small>}
             </span>
-            <SpeakButton text={state.name} label={ui.state.listen} />
+            <SpeakButton text={atlas.places[code].name} label={ui.place.listen} />
           </h2>
           <dl className="facts">
-            <dt>{ui.state.capital}</dt>
-            <dd>{state.capital}</dd>
-            <dt>{ui.state.nickname}</dt>
-            <dd>{texts[code].nickname}</dd>
+            <FactRows rows={atlas.facts(content, code, 'brief')} />
           </dl>
           <p className="hook">{texts[code].hook}</p>
           <p>{texts[code].fact}</p>

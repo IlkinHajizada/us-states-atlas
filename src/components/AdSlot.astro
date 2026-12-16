@@ -6,7 +6,7 @@
 import { PUBLIC_ADSENSE_CLIENT } from 'astro:env/client';
 import { AD_UNITS, type AdPlace } from '@/config/ads';
 import { LOCALE_INFO, type Locale } from '@/config/locales';
-import { getContent } from '@/i18n';
+import { getCommon } from '@/i18n';
 
 interface Props {
   locale: Locale;
@@ -18,7 +18,7 @@ const enabled = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT && unit;
 ---
 
 {enabled && (
-  <aside class="ad" aria-label={getContent(locale).ui.site.ad}>
+  <aside class="ad" aria-label={getCommon(locale).site.ad}>
     <ins
       class="adsbygoogle"
       data-ad-client={PUBLIC_ADSENSE_CLIENT}

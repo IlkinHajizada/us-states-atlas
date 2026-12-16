@@ -1,93 +1,95 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { CODES, DC, SIGHTS, STATES } from '@/data/atlas';
-import {
-  isStateCode,
-  REGION_IDS,
-  TIME_ZONE_IDS,
-  type MapCode,
-  type SightId,
-  type StateCode,
-} from '@/data/types';
-import type { Locale } from '@/config/locales';
-import type { Content } from '@/i18n/types';
+import type { Atlas, MapCode, PlaceCode, SightId } from '@/atlases/types';
+import type { Content, Edition } from '@/i18n/types';
 import { useContent } from '@/i18n/client';
-import { statePath } from '@/i18n/routes';
-import { regionColor, stateColor, zoneColor } from '@/lib/colors';
-import { fitStates, HOME, sizeOf, starPoints, type ViewBox } from '@/lib/geo';
+import { placePath } from '@/i18n/routes';
+import { LAND_DIM, onMap, placeColor, regionColor, zoneColor } from '@/lib/colors';
+import { fitPlaces, sizeOf, starPoints } from '@/lib/geo';
 import { neighborsOf } from '@/lib/graph';
-import { localName, textOf } from '@/lib/names';
-import { findState } from '@/lib/search';
+import { isPlace, mapName, nameOf, otherName, regionName, textOf, zoneName } from '@/lib/names';
+import { findPlace } from '@/lib/search';
 import { formatTime, formatWeekday, useNow } from '@/lib/time';
-import { UsMap } from './map/UsMap';
-import { Plate } from './state/Plate';
-import { SpeakButton } from './state/SpeakButton';
+import { InteractiveMap } from './map/InteractiveMap';
+import { FactRows } from './place/FactRows';
+import { Plate } from './place/Plate';
+import { SpeakButton } from './place/SpeakButton';
 import { StreetSigns } from './street/StreetBits';
 
 const LAYERS = ['regions', 'time', 'population', 'history', 'sights'] as const;
 type Layer = (typeof LAYERS)[number];
 
-const FIRST_YEAR = 1787;
-const LAST_YEAR = 1959;
-const ADMISSION_YEARS = [...new Set(CODES.map((code) => STATES[code].admittedYear))].sort();
-const POPULATION_BINS: [max: number, color: string][] = [
-  [1.5e6, '#fff1c4'],
-  [4e6, '#ffd46b'],
-  [7.5e6, '#ffa63d'],
-  [15e6, '#f2713a'],
-  [Infinity, '#d8412f'],
-];
-const VIEWS: { id: 'all' | 'northeast' | 'south' | 'midwest' | 'west'; view: ViewBox }[] = [
-  { id: 'all', view: HOME },
-  { id: 'northeast', view: fitStates(['ME', 'NJ', 'PA', 'DE'], 12) },
-  { id: 'south', view: fitStates(['TX', 'FL', 'VA'], 8) },
-  { id: 'midwest', view: fitStates(['ND', 'OH', 'KS'], 8) },
-  { id: 'west', view: fitStates(['WA', 'CA', 'NM', 'MT'], 8) },
-];
-const START: StateCode = 'NY';
-
-const populationColor = (code: MapCode) => {
-  const population = code === 'DC' ? DC.population : STATES[code].population;
-  return POPULATION_BINS.find(([max]) => population < max)?.[1] ?? '#d8412f';
+/** From the fewest people to the most; the steps are in the atlas. */
+const POPULATION_COLORS = ['#fff1c4', '#ffd46b', '#ffa63d', '#f2713a', '#d8412f'];
+const populationColor = (atlas: Atlas, code: MapCode) => {
+  const { population } = onMap(atlas, code);
+  return POPULATION_COLORS[atlas.populationSteps.filter((step) => population >= step).length] as string;
 };
 
-export default function AtlasExplorer({ locale }: { locale: Locale }) {
-  const content = useContent(locale);
-  const { ui, states, about } = content;
-  const t = ui.atlas;
-  const [layer, setLayer] = useState<Layer>('regions');
-  const [chosen, setChosen] = useState<MapCode>(START);
-  const [sight, setSight] = useState<SightId>('grand-canyon');
-  const [year, setYear] = useState(LAST_YEAR);
-  const [playing, setPlaying] = useState(false);
-  const [view, setView] = useState<ViewBox>(HOME);
+/** Every year in which a place joined the union or left it. */
+const unionYears = ({ codes, places }: Atlas): [number, ...number[]] => {
+  const years = codes.flatMap((code) => [places[code].joinedYear, places[code].leftYear]);
+  return [...new Set(years.filter((year) => year !== null))].sort((a, b) => a - b) as [number, ...number[]];
+};
 
-  // A link such as /#TX opens that state's card.
+const inUnion = ({ places }: Atlas, code: PlaceCode, year: number) => {
+  const { joinedYear, leftYear } = places[code];
+  return joinedYear !== null && joinedYear <= year && (leftYear === null || leftYear > year);
+};
+/** Land outside the union stays faintly visible. */
+const unionColor = (atlas: Atlas, code: PlaceCode, year: number) =>
+  !inUnion(atlas, code, year) ? LAND_DIM : atlas.places[code].joinedYear === year ? '#fff' : 'var(--yellow)';
+
+export default function AtlasExplorer({ edition }: { edition: Edition }) {
+  const content = useContent(edition);
+  const { atlas, ui, about } = content;
+  const t = ui.atlas;
+  const years = useMemo(() => unionYears(atlas), [atlas]);
+  const firstYear = years[0];
+  const lastYear = years.at(-1) as number;
+  const views = useMemo(
+    () => [
+      { name: t.allViews, view: atlas.map.home },
+      ...atlas.views.map(({ region, fit }) => ({
+        name: regionName(content, region),
+        view: fitPlaces(atlas.map, fit, 10),
+      })),
+    ],
+    [atlas, content, t],
+  );
+  const [layer, setLayer] = useState<Layer>('regions');
+  const [chosen, setChosen] = useState<MapCode>(atlas.start);
+  const [sight, setSight] = useState<SightId>(atlas.startSight);
+  const [year, setYear] = useState(lastYear);
+  const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState(atlas.map.home);
+
+  // A link such as #TX opens that place's card.
   useEffect(() => {
     const open = () => {
       const code = location.hash.slice(1).toUpperCase();
-      if (isStateCode(code)) setChosen(code);
+      if (code in atlas.places) setChosen(code as PlaceCode);
     };
     open();
     window.addEventListener('hashchange', open);
     return () => window.removeEventListener('hashchange', open);
-  }, []);
+  }, [atlas]);
 
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(() => {
       setYear((now) => {
-        const next = ADMISSION_YEARS.find((y) => y > now);
-        if (next === undefined || next === LAST_YEAR) setPlaying(false);
-        return next ?? LAST_YEAR;
+        const next = years.find((y) => y > now) ?? lastYear;
+        if (next === lastYear) setPlaying(false);
+        return next;
       });
     }, 700);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [lastYear, playing, years]);
 
   const choose = (code: MapCode) => {
     if (layer === 'sights') setLayer('regions');
     setChosen(code);
-    if (isStateCode(code)) history.replaceState(null, '', `#${code}`);
+    if (isPlace(content, code)) history.replaceState(null, '', `#${code}`);
   };
   const changeLayer = (next: Layer) => {
     setPlaying(false);
@@ -97,25 +99,23 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
   const fill = (code: MapCode): string => {
     switch (layer) {
       case 'regions':
-        return stateColor(code);
+        return placeColor(atlas, code);
       case 'time':
-        return zoneColor(code === 'DC' ? 'eastern' : STATES[code].timeZone);
+        return zoneColor(onMap(atlas, code).timeZone);
       case 'population':
-        return populationColor(code);
-      case 'history': {
-        if (code === 'DC') return year >= 1790 ? 'var(--land)' : 'transparent';
-        const { admittedYear } = STATES[code];
-        return admittedYear < year ? 'var(--yellow)' : admittedYear === year ? '#fff' : 'transparent';
-      }
+        return populationColor(atlas, code);
+      case 'history':
+        if (isPlace(content, code)) return unionColor(atlas, code, year);
+        return year >= (atlas.district?.since ?? 0) ? 'var(--land)' : LAND_DIM;
       case 'sights':
-        return `color-mix(in srgb, ${stateColor(code)} 55%, var(--land))`;
+        return `color-mix(in srgb, ${placeColor(atlas, code)} 55%, var(--land))`;
     }
   };
 
   const overlay = (units: number) => {
     if (layer === 'sights') {
       const r = 13 * Math.max(1, Math.min(1.7, units * 0.6));
-      return SIGHTS.map(({ id, point: [x, y] }) => {
+      return atlas.sights.map(({ id, point: [x, y] }) => {
         return (
           <g key={id} className="sight" onClick={() => setSight(id)}>
             <circle cx={x} cy={y} r={r} fill={id === sight ? 'var(--yellow)' : '#6a3d1f'} />
@@ -124,8 +124,8 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
         );
       });
     }
-    if (chosen === 'DC' || sizeOf(chosen)[0] / units <= 60) return null;
-    const [x, y] = STATES[chosen].capitalPoint;
+    if (!isPlace(content, chosen) || sizeOf(atlas.map, chosen)[0] / units <= 60) return null;
+    const [x, y] = atlas.places[chosen].capitalPoint;
     return <polygon className="capital" points={starPoints(x, y, 8 * units)} strokeWidth={1.4 * units} />;
   };
 
@@ -146,35 +146,34 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
       </div>
       <div className="split">
         <div>
-          <UsMap
-            t={ui.map}
+          <InteractiveMap
+            content={content}
             fill={fill}
             labels={layer === 'sights' ? NO_LABELS : 'all'}
             selected={layer === 'sights' ? undefined : chosen}
             view={view}
-            tooltip={(code) => (code === 'DC' ? DC.name : STATES[code].name)}
+            names
             onPick={choose}
             overlay={overlay}
           />
           <a className="to-card" href="#kart">
             {layer === 'sights' ? (
               <b>{textOf(about.sights, sight).name}</b>
-            ) : chosen === 'DC' ? (
-              <b>{DC.name}</b>
             ) : (
               <span>
-                <b>{STATES[chosen].name}</b> {t.briefCapital(STATES[chosen].capital)}
+                <b>{mapName(content, chosen)}</b>{' '}
+                {isPlace(content, chosen) && t.briefCapital(content.places[chosen].capital)}
               </span>
             )}
             <u>{layer === 'sights' ? t.readMore : t.toCard}</u>
           </a>
           <div className="legend">
-            {layer === 'regions' && <RegionLegend ui={ui} />}
-            {layer === 'time' && <Clocks ui={ui} locale={locale} />}
+            {layer === 'regions' && <RegionLegend content={content} />}
+            {layer === 'time' && <Clocks content={content} />}
             {layer === 'population' && (
               <>
                 <ul className="key">
-                  {POPULATION_BINS.map(([, color], i) => (
+                  {POPULATION_COLORS.map((color, i) => (
                     <li key={color} style={{ '--color': color } as CSSProperties}>
                       <i />
                       {t.populationBins[i]}
@@ -191,7 +190,7 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
                   type="button"
                   className="btn"
                   onClick={() => {
-                    if (!playing) setYear(FIRST_YEAR);
+                    if (!playing) setYear(firstYear);
                     setPlaying(!playing);
                   }}
                 >
@@ -199,8 +198,8 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
                 </button>
                 <input
                   type="range"
-                  min={FIRST_YEAR}
-                  max={LAST_YEAR}
+                  min={firstYear}
+                  max={lastYear}
                   value={year}
                   aria-label={t.year}
                   onChange={(e) => {
@@ -208,12 +207,12 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
                     setYear(+e.target.value);
                   }}
                 />
-                <p>{historyText(year, t)}</p>
+                <p>{historyText(content, year)}</p>
               </div>
             )}
             {layer === 'sights' && (
               <div className="row">
-                {SIGHTS.map(({ id }) => (
+                {atlas.sights.map(({ id }) => (
                   <button
                     key={id}
                     type="button"
@@ -228,38 +227,22 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
             )}
           </div>
           <div className="row" role="group" aria-label={t.views}>
-            {VIEWS.map(({ id, view: next }) => (
-              <button key={id} type="button" className="chip" onClick={() => setView([...next])}>
-                {id === 'all' ? t.allViews : ui.regions[id]}
+            {views.map(({ name, view: next }) => (
+              <button key={name} type="button" className="chip" onClick={() => setView([...next])}>
+                {name}
               </button>
             ))}
           </div>
         </div>
         <div>
-          <Search content={content} onFind={choose} />
+          <Search content={content} onOpen={choose} />
           <div className="card" id="kart" aria-live="polite">
             {layer === 'sights' ? (
               <SightCard id={sight} content={content} onOpen={choose} />
-            ) : chosen === 'DC' ? (
-              <>
-                <h2 className="card-title">
-                  <span>
-                    {DC.name}
-                    <small>{t.dc.name}</small>
-                  </span>
-                  <SpeakButton text={DC.name} label={ui.state.listen} />
-                </h2>
-                <p className="hook">{t.dc.hook}</p>
-                <p>{t.dc.text}</p>
-              </>
+            ) : isPlace(content, chosen) ? (
+              <PlaceCard code={chosen} content={content} onOpen={choose} />
             ) : (
-              <StateCard
-                code={chosen}
-                locale={locale}
-                content={content}
-                local={localName(chosen, states)}
-                onOpen={choose}
-              />
+              <DistrictCard content={content} />
             )}
           </div>
         </div>
@@ -270,26 +253,28 @@ export default function AtlasExplorer({ locale }: { locale: Locale }) {
 
 const NO_LABELS: ReadonlySet<MapCode> = new Set();
 
-function historyText(year: number, t: Content['ui']['atlas']) {
-  const joined = CODES.filter((code) => STATES[code].admittedYear === year).sort(
-    (a, b) => STATES[a].admittedOrder - STATES[b].admittedOrder,
-  );
-  const count = CODES.filter((code) => STATES[code].admittedYear <= year).length;
-  return t.historyText(
-    count,
-    joined.map((code) => STATES[code].name),
-  );
+function historyText(content: Content, year: number) {
+  const { atlas, ui } = content;
+  const { codes, places } = atlas;
+  const names = (field: 'joinedYear' | 'leftYear') =>
+    codes
+      .filter((code) => places[code][field] === year)
+      .sort((a, b) => (places[a].state?.admittedOrder ?? 0) - (places[b].state?.admittedOrder ?? 0))
+      .map((code) => nameOf(content, code));
+  const count = codes.filter((code) => inUnion(atlas, code, year)).length;
+  return ui.atlas.historyText({ count, joined: names('joinedYear'), left: names('leftYear') });
 }
 
-function RegionLegend({ ui }: { ui: Content['ui'] }) {
+function RegionLegend({ content }: { content: Content }) {
+  const { atlas, ui } = content;
   return (
     <>
       <ul className="key">
-        {REGION_IDS.map((region) => (
+        {atlas.regions.map((region) => (
           <li key={region} style={{ '--color': regionColor(region) } as CSSProperties}>
             <i />
-            {ui.regions[region]}:{' '}
-            {ui.atlas.stateCount(CODES.filter((c) => STATES[c].region === region).length)}
+            {regionName(content, region)}:{' '}
+            {ui.atlas.placeCount(atlas.codes.filter((c) => atlas.places[c].region === region).length)}
           </li>
         ))}
       </ul>
@@ -298,28 +283,34 @@ function RegionLegend({ ui }: { ui: Content['ui'] }) {
   );
 }
 
-function Clocks({ ui, locale }: { ui: Content['ui']; locale: Locale }) {
+function Clocks({ content }: { content: Content }) {
+  const { atlas, edition, ui } = content;
   const now = useNow();
   if (!now) return null;
   return (
     <ul className="clocks">
-      {TIME_ZONE_IDS.map((id) => (
+      {atlas.timeZones.map((id) => (
         <li key={id} style={{ '--color': zoneColor(id) } as CSSProperties}>
-          <span>{ui.zones[id]}</span>
+          <span>{zoneName(content, id)}</span>
           <b>{formatTime(now, id)}</b>
-          <small>{formatWeekday(now, locale, id)}</small>
+          <small>{formatWeekday(now, edition.locale, id)}</small>
         </li>
       ))}
       <li className="is-local">
         <span>{ui.atlas.yourTime}</span>
         <b>{formatTime(now)}</b>
-        <small>{formatWeekday(now, locale)}</small>
+        <small>{formatWeekday(now, edition.locale)}</small>
       </li>
     </ul>
   );
 }
 
-function Search({ content, onFind }: { content: Content; onFind: (code: StateCode) => void }) {
+interface CardProps {
+  content: Content;
+  onOpen: (code: PlaceCode) => void;
+}
+
+function Search({ content, onOpen }: CardProps) {
   const t = content.ui.atlas;
   return (
     <div className="search">
@@ -327,18 +318,18 @@ function Search({ content, onFind }: { content: Content; onFind: (code: StateCod
       <input
         id="search"
         type="search"
-        list="state-names"
+        list="place-names"
         autoComplete="off"
         placeholder={t.searchHint}
         onChange={(e) => {
-          const code = findState(e.target.value, content.states);
-          if (code) onFind(code);
+          const code = findPlace(e.target.value, content);
+          if (code) onOpen(code);
         }}
       />
-      <datalist id="state-names">
-        {CODES.map((code) => (
-          <option key={code} value={STATES[code].name}>
-            {STATES[code].capital}
+      <datalist id="place-names">
+        {content.atlas.codes.map((code) => (
+          <option key={code} value={nameOf(content, code)}>
+            {content.places[code].capital}
           </option>
         ))}
       </datalist>
@@ -346,31 +337,23 @@ function Search({ content, onFind }: { content: Content; onFind: (code: StateCod
   );
 }
 
-function SightCard({
-  id,
-  content,
-  onOpen,
-}: {
-  id: SightId;
-  content: Content;
-  onOpen: (code: StateCode) => void;
-}) {
+function SightCard({ id, content, onOpen }: CardProps & { id: SightId }) {
   const t = content.ui.atlas;
   const { name, text } = textOf(content.about.sights, id);
-  const state = SIGHTS.find((s) => s.id === id)?.state;
-  const local = state && state !== 'DC' && localName(state, content.states);
+  const place = content.atlas.sights.find((s) => s.id === id)?.place;
+  const other = place && isPlace(content, place) && otherName(content, place);
   return (
     <>
       <h2 className="card-title">{name}</h2>
       <p>{text}</p>
-      {state && state !== 'DC' && (
+      {place && isPlace(content, place) && (
         <>
           <p>
-            {t.sightState}: <b>{STATES[state].name}</b>
-            {local && ` (${local})`}
+            {t.sightPlace}: <b>{nameOf(content, place)}</b>
+            {other && ` (${other})`}
           </p>
-          <button type="button" className="btn" onClick={() => onOpen(state)}>
-            {t.openCard(STATES[state].name)}
+          <button type="button" className="btn" onClick={() => onOpen(place)}>
+            {t.openCard(nameOf(content, place))}
           </button>
         </>
       )}
@@ -378,51 +361,57 @@ function SightCard({
   );
 }
 
-interface StateCardProps {
-  code: StateCode;
-  locale: Locale;
-  content: Content;
-  local: string | undefined;
-  onOpen: (code: StateCode) => void;
+function DistrictCard({ content: { atlas, ui } }: { content: Content }) {
+  const name = atlas.district?.name ?? '';
+  return (
+    <>
+      <h2 className="card-title">
+        <span>
+          {name}
+          <small>{ui.district?.name}</small>
+        </span>
+        <SpeakButton text={name} label={ui.place.listen} />
+      </h2>
+      <p className="hook">{ui.district?.hook}</p>
+      <p>{ui.district?.text}</p>
+    </>
+  );
 }
 
-function StateCard({ code, locale, content, local, onOpen }: StateCardProps) {
-  const { ui, states } = content;
-  const t = ui.state;
-  const state = STATES[code];
-  const neighbors = useMemo(() => neighborsOf(code), [code]);
+function PlaceCard({ code, content, onOpen }: CardProps & { code: PlaceCode }) {
+  const { atlas, edition, ui, places } = content;
+  const t = ui.place;
+  const place = atlas.places[code];
+  const other = otherName(content, code);
+  const neighbors = useMemo(() => neighborsOf(atlas, code), [atlas, code]);
   const now = useNow();
   return (
     <>
-      <Plate code={code} />
+      <Plate content={content} code={code} />
       <h2 className="card-title">
         <span>
-          {state.name}
-          {local && <small>{local}</small>}
+          {nameOf(content, code)}
+          {other && <small>{other}</small>}
         </span>
-        <SpeakButton text={state.name} label={t.listen} />
+        <SpeakButton text={place.name} label={t.listen} />
       </h2>
       <dl className="facts">
-        <dt>{t.capital}</dt>
-        <dd>{state.capital}</dd>
-        <dt>{t.largestCity}</dt>
-        <dd>{state.largestCity}</dd>
-        <dt>{t.population}</dt>
-        <dd>{ui.format.digits(state.population)}</dd>
-        <dt>{t.admitted}</dt>
-        <dd>{t.admittedValue(state.admittedYear, state.admittedOrder)}</dd>
-        <dt>{t.localTime}</dt>
-        <dd>{now ? formatTime(now, state.timeZone) : '–'}</dd>
+        <FactRows
+          rows={[
+            ...atlas.facts(content, code, 'card'),
+            [t.localTime, now ? formatTime(now, place.timeZone) : '–'],
+          ]}
+        />
       </dl>
-      <p className="hook">{states[code].hook}</p>
-      <p>{states[code].fact}</p>
-      <a className="btn" href={statePath(locale, code)}>
+      <p className="hook">{places[code].hook}</p>
+      <p>{places[code].fact}</p>
+      <a className="btn" href={placePath(edition, place)}>
         {t.fullPage}
       </a>
       <p className="soft">{neighbors.length ? t.neighbors(neighbors.length) : t.noNeighbors}</p>
       <div className="codes">
         {neighbors.map((n) => (
-          <button key={n} type="button" aria-label={STATES[n].name} onClick={() => onOpen(n)}>
+          <button key={n} type="button" aria-label={nameOf(content, n)} onClick={() => onOpen(n)}>
             {n}
           </button>
         ))}

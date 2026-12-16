@@ -195,15 +195,53 @@ header {
   background: none;
   font-size: 22px;
 }
+/* The two atlases, like the two halves of one sign. */
+.atlases {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.atlases a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  text-decoration: none;
+}
+.atlases a:hover {
+  background: var(--sign-deep);
+}
+.atlases a[aria-current] {
+  background: #fff;
+  color: var(--dark);
+}
+@media (max-width: 520px) {
+  .top {
+    flex-wrap: wrap;
+  }
+  .brand {
+    flex: 1 0 40%;
+  }
+  .atlases {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .atlases a {
+    flex: 1;
+  }
+}
 /* Navigation looks like the exit tabs on top of a guide sign. */
-header nav {
+header .sections {
   display: flex;
   gap: 6px;
   position: relative;
   margin-top: 16px;
   padding: 4px 2px 0;
 }
-header nav a {
+header .sections a {
   flex: none;
   min-height: 44px;
   padding: 11px 14px 9px;
@@ -213,10 +251,10 @@ header nav a {
   font-weight: 700;
   text-decoration: none;
 }
-header nav a:hover {
+header .sections a:hover {
   background: var(--sign-deep);
 }
-header nav a[aria-current] {
+header .sections a[aria-current] {
   border-color: var(--yellow);
   background: var(--yellow);
   color: var(--dark);

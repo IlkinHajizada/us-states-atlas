@@ -1,5 +1,5 @@
-/* Colours of American guide signs: green for directions, yellow for what matters now,
-   blue for services, brown for history and nature. */
+/* Colours of road signs: green for directions, yellow for what matters now, blue for services,
+   brown for history and nature. The atlas of Europe is blue, like most motorway signs there. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#fff, #0b1512);
@@ -33,5 +33,29 @@
   --zone-alaska: #d7c3f0;
   --zone-hawaii: #fff;
 
+  --region-north: #a9d8f5;
+  --region-central: #b9e2a1;
+  --region-southeast: #f2a6c0;
+  --region-east: #cdb8f0;
+  --region-caucasus: #f4b267;
+  --zone-iceland: #fff;
+  --zone-west-europe: #b9e2a1;
+  --zone-central-europe: #ffd95c;
+  --zone-east-europe: #f7937f;
+  --zone-moscow: #cdb8f0;
+  --zone-caucasus: #f4b267;
+
   --gutter: max(16px, calc((100% - 1240px) / 2), 3vw);
+}
+
+[data-atlas='europe'] {
+  --tint: light-dark(#eef2fa, #111a2b);
+  --line: light-dark(#cdd6e6, #2a3650);
+  --button: light-dark(#e2e9f6, #243150);
+  --sign: light-dark(#17479e, #12306b);
+  --sign-deep: light-dark(#103a86, #0c2450);
+  --blue: light-dark(#00573f, #003d2d);
+  --land: light-dark(#b7cbee, #8ba6d6);
+  --region-west: #ffd95c;
+  --region-south: #f7937f;
 }

@@ -1,11 +1,11 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b1f95d32-3e8f-47dc-bce8-15494f2a3b12",
+  "id": "3c313d1e-a275-4c99-9ad5-26865aa6d36e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
-    "clue_states": {
-      "name": "clue_states",
+    "clue_places": {
+      "name": "clue_places",
       "columns": {
         "clue": {
           "name": "clue",
@@ -14,8 +14,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -31,9 +31,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "clue_states_clue_clues_id_fk": {
-          "name": "clue_states_clue_clues_id_fk",
-          "tableFrom": "clue_states",
+        "clue_places_clue_clues_id_fk": {
+          "name": "clue_places_clue_clues_id_fk",
+          "tableFrom": "clue_places",
           "tableTo": "clues",
           "columnsFrom": [
             "clue"
@@ -44,27 +44,27 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "clue_states_state_states_code_fk": {
-          "name": "clue_states_state_states_code_fk",
-          "tableFrom": "clue_states",
-          "tableTo": "states",
+        "clue_places_place_places_id_fk": {
+          "name": "clue_places_place_places_id_fk",
+          "tableFrom": "clue_places",
+          "tableTo": "places",
           "columnsFrom": [
-            "state"
+            "place"
           ],
           "columnsTo": [
-            "code"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "clue_states_clue_state_pk": {
+        "clue_places_clue_place_pk": {
           "columns": [
             "clue",
-            "state"
+            "place"
           ],
-          "name": "clue_states_clue_state_pk"
+          "name": "clue_places_clue_place_pk"
         }
       },
       "uniqueConstraints": {},
@@ -140,6 +140,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -169,13 +176,196 @@
       "checkConstraints": {
         "clues_group": {
           "name": "clues_group",
-          "value": "\"clues\".\"group\" in ('nature', 'road', 'signs', 'buildings', 'plates', 'stores')"
+          "value": "\"clues\".\"group\" in ('language', 'nature', 'road', 'signs', 'poles', 'buildings', 'plates', 'stores')"
         }
       }
+    },
+    "countries": {
+      "name": "countries",
+      "columns": {
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "native_name": {
+          "name": "native_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vehicle_code": {
+          "name": "vehicle_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "calling_code": {
+          "name": "calling_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drives_left": {
+          "name": "drives_left",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "schengen": {
+          "name": "schengen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "countries_vehicleCode_unique": {
+          "name": "countries_vehicleCode_unique",
+          "columns": [
+            "vehicle_code"
+          ],
+          "isUnique": true
+        },
+        "countries_domain_unique": {
+          "name": "countries_domain_unique",
+          "columns": [
+            "domain"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "countries_place_places_id_fk": {
+          "name": "countries_place_places_id_fk",
+          "tableFrom": "countries",
+          "tableTo": "places",
+          "columnsFrom": [
+            "place"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "country_texts": {
+      "name": "country_texts",
+      "columns": {
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capital": {
+          "name": "capital",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "largest_city": {
+          "name": "largest_city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "languages": {
+          "name": "languages",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "aliases": {
+          "name": "aliases",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "country_texts_place_countries_place_fk": {
+          "name": "country_texts_place_countries_place_fk",
+          "tableFrom": "country_texts",
+          "tableTo": "countries",
+          "columnsFrom": [
+            "place"
+          ],
+          "columnsTo": [
+            "place"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "country_texts_place_locale_pk": {
+          "columns": [
+            "place",
+            "locale"
+          ],
+          "name": "country_texts_place_locale_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "history_texts": {
       "name": "history_texts",
       "columns": {
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "year": {
           "name": "year",
           "type": "integer",
@@ -201,12 +391,13 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "history_texts_year_locale_pk": {
+        "history_texts_atlas_year_locale_pk": {
           "columns": [
+            "atlas",
             "year",
             "locale"
           ],
-          "name": "history_texts_year_locale_pk"
+          "name": "history_texts_atlas_year_locale_pk"
         }
       },
       "uniqueConstraints": {},
@@ -275,6 +466,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -322,8 +520,8 @@
         }
       }
     },
-    "lookalike_state_texts": {
-      "name": "lookalike_state_texts",
+    "lookalike_place_texts": {
+      "name": "lookalike_place_texts",
       "columns": {
         "lookalike": {
           "name": "lookalike",
@@ -332,8 +530,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -356,37 +554,37 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "lookalike_state_texts_lookalike_state_lookalike_states_lookalike_state_fk": {
-          "name": "lookalike_state_texts_lookalike_state_lookalike_states_lookalike_state_fk",
-          "tableFrom": "lookalike_state_texts",
-          "tableTo": "lookalike_states",
+        "lookalike_place_texts_lookalike_place_lookalike_places_lookalike_place_fk": {
+          "name": "lookalike_place_texts_lookalike_place_lookalike_places_lookalike_place_fk",
+          "tableFrom": "lookalike_place_texts",
+          "tableTo": "lookalike_places",
           "columnsFrom": [
             "lookalike",
-            "state"
+            "place"
           ],
           "columnsTo": [
             "lookalike",
-            "state"
+            "place"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "lookalike_state_texts_lookalike_state_locale_pk": {
+        "lookalike_place_texts_lookalike_place_locale_pk": {
           "columns": [
             "lookalike",
-            "state",
+            "place",
             "locale"
           ],
-          "name": "lookalike_state_texts_lookalike_state_locale_pk"
+          "name": "lookalike_place_texts_lookalike_place_locale_pk"
         }
       },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "lookalike_states": {
-      "name": "lookalike_states",
+    "lookalike_places": {
+      "name": "lookalike_places",
       "columns": {
         "lookalike": {
           "name": "lookalike",
@@ -395,8 +593,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -412,9 +610,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "lookalike_states_lookalike_lookalikes_id_fk": {
-          "name": "lookalike_states_lookalike_lookalikes_id_fk",
-          "tableFrom": "lookalike_states",
+        "lookalike_places_lookalike_lookalikes_id_fk": {
+          "name": "lookalike_places_lookalike_lookalikes_id_fk",
+          "tableFrom": "lookalike_places",
           "tableTo": "lookalikes",
           "columnsFrom": [
             "lookalike"
@@ -425,27 +623,27 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "lookalike_states_state_states_code_fk": {
-          "name": "lookalike_states_state_states_code_fk",
-          "tableFrom": "lookalike_states",
-          "tableTo": "states",
+        "lookalike_places_place_places_id_fk": {
+          "name": "lookalike_places_place_places_id_fk",
+          "tableFrom": "lookalike_places",
+          "tableTo": "places",
           "columnsFrom": [
-            "state"
+            "place"
           ],
           "columnsTo": [
-            "code"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "lookalike_states_lookalike_state_pk": {
+        "lookalike_places_lookalike_place_pk": {
           "columns": [
             "lookalike",
-            "state"
+            "place"
           ],
-          "name": "lookalike_states_lookalike_state_pk"
+          "name": "lookalike_places_lookalike_place_pk"
         }
       },
       "uniqueConstraints": {},
@@ -521,6 +719,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -538,6 +743,13 @@
     "mixup_texts": {
       "name": "mixup_texts",
       "columns": {
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -577,12 +789,13 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "mixup_texts_position_locale_pk": {
+        "mixup_texts_atlas_position_locale_pk": {
           "columns": [
+            "atlas",
             "position",
             "locale"
           ],
-          "name": "mixup_texts_position_locale_pk"
+          "name": "mixup_texts_atlas_position_locale_pk"
         }
       },
       "uniqueConstraints": {},
@@ -591,6 +804,13 @@
     "note_texts": {
       "name": "note_texts",
       "columns": {
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "topic": {
           "name": "topic",
           "type": "text",
@@ -630,13 +850,14 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "note_texts_topic_position_locale_pk": {
+        "note_texts_atlas_topic_position_locale_pk": {
           "columns": [
+            "atlas",
             "topic",
             "position",
             "locale"
           ],
-          "name": "note_texts_topic_position_locale_pk"
+          "name": "note_texts_atlas_topic_position_locale_pk"
         }
       },
       "uniqueConstraints": {},
@@ -650,8 +871,8 @@
     "photo_texts": {
       "name": "photo_texts",
       "columns": {
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -674,27 +895,27 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "photo_texts_state_photos_state_fk": {
-          "name": "photo_texts_state_photos_state_fk",
+        "photo_texts_place_photos_place_fk": {
+          "name": "photo_texts_place_photos_place_fk",
           "tableFrom": "photo_texts",
           "tableTo": "photos",
           "columnsFrom": [
-            "state"
+            "place"
           ],
           "columnsTo": [
-            "state"
+            "place"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "photo_texts_state_locale_pk": {
+        "photo_texts_place_locale_pk": {
           "columns": [
-            "state",
+            "place",
             "locale"
           ],
-          "name": "photo_texts_state_locale_pk"
+          "name": "photo_texts_place_locale_pk"
         }
       },
       "uniqueConstraints": {},
@@ -703,8 +924,8 @@
     "photos": {
       "name": "photos",
       "columns": {
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": true,
           "notNull": true,
@@ -734,15 +955,15 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "photos_state_states_code_fk": {
-          "name": "photos_state_states_code_fk",
+        "photos_place_places_id_fk": {
+          "name": "photos_place_places_id_fk",
           "tableFrom": "photos",
-          "tableTo": "states",
+          "tableTo": "places",
           "columnsFrom": [
-            "state"
+            "place"
           ],
           "columnsTo": [
-            "code"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -752,9 +973,249 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "place_texts": {
+      "name": "place_texts",
+      "columns": {
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fact": {
+          "name": "fact",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hook": {
+          "name": "hook",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "landscape": {
+          "name": "landscape",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "marker": {
+          "name": "marker",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "plate": {
+          "name": "plate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "place_texts_place_places_id_fk": {
+          "name": "place_texts_place_places_id_fk",
+          "tableFrom": "place_texts",
+          "tableTo": "places",
+          "columnsFrom": [
+            "place"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "place_texts_place_locale_pk": {
+          "columns": [
+            "place",
+            "locale"
+          ],
+          "name": "place_texts_place_locale_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "places": {
+      "name": "places",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capital": {
+          "name": "capital",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "largest_city": {
+          "name": "largest_city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "population": {
+          "name": "population",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "area_km2": {
+          "name": "area_km2",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "time_zone": {
+          "name": "time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "split_time_zone": {
+          "name": "split_time_zone",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capital_lon": {
+          "name": "capital_lon",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capital_lat": {
+          "name": "capital_lat",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "joined_year": {
+          "name": "joined_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "left_year": {
+          "name": "left_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "places_atlas_name_unique": {
+          "name": "places_atlas_name_unique",
+          "columns": [
+            "atlas",
+            "name"
+          ],
+          "isUnique": true
+        },
+        "places_atlas_slug_unique": {
+          "name": "places_atlas_slug_unique",
+          "columns": [
+            "atlas",
+            "slug"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "places_atlas": {
+          "name": "places_atlas",
+          "value": "\"places\".\"atlas\" in ('us', 'europe')"
+        },
+        "places_region": {
+          "name": "places_region",
+          "value": "(\"places\".\"atlas\" = 'us' and \"places\".\"region\" in ('west', 'midwest', 'south', 'northeast')) or (\"places\".\"atlas\" = 'europe' and \"places\".\"region\" in ('north', 'west', 'central', 'south', 'southeast', 'east', 'caucasus'))"
+        },
+        "places_time_zone": {
+          "name": "places_time_zone",
+          "value": "\"places\".\"time_zone\" in ('eastern', 'central', 'mountain', 'arizona', 'pacific', 'alaska', 'hawaii', 'iceland', 'west-europe', 'central-europe', 'east-europe', 'moscow', 'caucasus')"
+        }
+      }
+    },
     "question_texts": {
       "name": "question_texts",
       "columns": {
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -801,12 +1262,13 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "question_texts_position_locale_pk": {
+        "question_texts_atlas_position_locale_pk": {
           "columns": [
+            "atlas",
             "position",
             "locale"
           ],
-          "name": "question_texts_position_locale_pk"
+          "name": "question_texts_atlas_position_locale_pk"
         }
       },
       "uniqueConstraints": {},
@@ -882,6 +1344,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -889,8 +1358,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -913,15 +1382,15 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "sights_state_states_code_fk": {
-          "name": "sights_state_states_code_fk",
+        "sights_place_places_id_fk": {
+          "name": "sights_place_places_id_fk",
           "tableFrom": "sights",
-          "tableTo": "states",
+          "tableTo": "places",
           "columnsFrom": [
-            "state"
+            "place"
           ],
           "columnsTo": [
-            "code"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -934,8 +1403,8 @@
     "state_texts": {
       "name": "state_texts",
       "columns": {
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -948,50 +1417,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "nickname": {
           "name": "nickname",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "fact": {
-          "name": "fact",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "hook": {
-          "name": "hook",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "landscape": {
-          "name": "landscape",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "marker": {
-          "name": "marker",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "plate": {
-          "name": "plate",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -1000,27 +1427,27 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "state_texts_state_states_code_fk": {
-          "name": "state_texts_state_states_code_fk",
+        "state_texts_place_states_place_fk": {
+          "name": "state_texts_place_states_place_fk",
           "tableFrom": "state_texts",
           "tableTo": "states",
           "columnsFrom": [
-            "state"
+            "place"
           ],
           "columnsTo": [
-            "code"
+            "place"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "state_texts_state_locale_pk": {
+        "state_texts_place_locale_pk": {
           "columns": [
-            "state",
+            "place",
             "locale"
           ],
-          "name": "state_texts_state_locale_pk"
+          "name": "state_texts_place_locale_pk"
         }
       },
       "uniqueConstraints": {},
@@ -1029,58 +1456,16 @@
     "states": {
       "name": "states",
       "columns": {
-        "code": {
-          "name": "code",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "capital": {
-          "name": "capital",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "largest_city": {
-          "name": "largest_city",
-          "type": "text",
-          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "nickname": {
           "name": "nickname",
           "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "population": {
-          "name": "population",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "area_km2": {
-          "name": "area_km2",
-          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1092,51 +1477,9 @@
           "notNull": true,
           "autoincrement": false
         },
-        "admitted_year": {
-          "name": "admitted_year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "admitted_order": {
           "name": "admitted_order",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "region": {
-          "name": "region",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "time_zone": {
-          "name": "time_zone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "split_time_zone": {
-          "name": "split_time_zone",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "capital_lon": {
-          "name": "capital_lon",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "capital_lat": {
-          "name": "capital_lat",
-          "type": "real",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1150,20 +1493,6 @@
         }
       },
       "indexes": {
-        "states_name_unique": {
-          "name": "states_name_unique",
-          "columns": [
-            "name"
-          ],
-          "isUnique": true
-        },
-        "states_slug_unique": {
-          "name": "states_slug_unique",
-          "columns": [
-            "slug"
-          ],
-          "isUnique": true
-        },
         "states_admittedOrder_unique": {
           "name": "states_admittedOrder_unique",
           "columns": [
@@ -1172,25 +1501,30 @@
           "isUnique": true
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "states_place_places_id_fk": {
+          "name": "states_place_places_id_fk",
+          "tableFrom": "states",
+          "tableTo": "places",
+          "columnsFrom": [
+            "place"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "states_region": {
-          "name": "states_region",
-          "value": "\"states\".\"region\" in ('west', 'midwest', 'south', 'northeast')"
-        },
-        "states_time_zone": {
-          "name": "states_time_zone",
-          "value": "\"states\".\"time_zone\" in ('eastern', 'central', 'mountain', 'arizona', 'pacific', 'alaska', 'hawaii')"
-        }
-      }
+      "checkConstraints": {}
     },
-    "stop_states": {
-      "name": "stop_states",
+    "stop_places": {
+      "name": "stop_places",
       "columns": {
-        "state": {
-          "name": "state",
+        "place": {
+          "name": "place",
           "type": "text",
           "primaryKey": true,
           "notNull": true,
@@ -1213,22 +1547,22 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "stop_states_state_states_code_fk": {
-          "name": "stop_states_state_states_code_fk",
-          "tableFrom": "stop_states",
-          "tableTo": "states",
+        "stop_places_place_places_id_fk": {
+          "name": "stop_places_place_places_id_fk",
+          "tableFrom": "stop_places",
+          "tableTo": "places",
           "columnsFrom": [
-            "state"
+            "place"
           ],
           "columnsTo": [
-            "code"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "stop_states_stop_stops_id_fk": {
-          "name": "stop_states_stop_stops_id_fk",
-          "tableFrom": "stop_states",
+        "stop_places_stop_stops_id_fk": {
+          "name": "stop_places_stop_stops_id_fk",
+          "tableFrom": "stop_places",
           "tableTo": "stops",
           "columnsFrom": [
             "stop"
@@ -1311,6 +1645,13 @@
           "name": "id",
           "type": "text",
           "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "atlas": {
+          "name": "atlas",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },

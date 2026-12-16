@@ -1,36 +1,33 @@
 import { useState } from 'react';
-import type { Locale } from '@/config/locales';
-import { CLUES, DC, STATES } from '@/data/atlas';
-import { CLUE_GROUPS, type ClueGroup, type ClueId, type MapCode } from '@/data/types';
+import type { ClueGroup, ClueId, MapCode } from '@/atlases/types';
 import { useContent } from '@/i18n/client';
-import { statePath } from '@/i18n/routes';
-import { ACCENT, ACCENT_PALE, LAND_DIM, stateColor } from '@/lib/colors';
-import { textOf } from '@/lib/names';
-import { clueById, matchStates } from '@/lib/street';
-import { UsMap } from '../map/UsMap';
+import { placePath } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
+import { ACCENT, ACCENT_PALE, LAND_DIM, placeColor } from '@/lib/colors';
+import { isPlace, nameOf, textOf } from '@/lib/names';
+import { clueById, matchPlaces } from '@/lib/street';
+import { InteractiveMap } from '../map/InteractiveMap';
 import { ClueText } from './StreetBits';
 
 const SHOWN = 16;
-/** A car either has a front plate or it does not. */
-const OPPOSITE: Partial<Record<ClueId, ClueId>> = { front: 'nofront', nofront: 'front' };
 
-/** Tick what you see on the street; only the states that fit stay lit. */
-export default function StreetDetector({ locale }: { locale: Locale }) {
-  const content = useContent(locale);
-  const { ui, street } = content;
+/** Tick what you see on the street; only the places that fit stay lit. */
+export default function StreetDetector({ edition }: { edition: Edition }) {
+  const content = useContent(edition);
+  const { atlas, ui, street } = content;
   const t = ui.street;
-  const [group, setGroup] = useState<ClueGroup>('signs');
+  const [group, setGroup] = useState<ClueGroup>(atlas.clueGroups[0] as ClueGroup);
   const [seen, setSeen] = useState<ClueId[]>([]);
-  const match = matchStates(seen);
-  const lit = new Map<MapCode, boolean>(match.states.map(({ code, typical }) => [code, typical]));
+  const match = matchPlaces(atlas, seen);
+  const lit = new Map<MapCode, boolean>(match.places.map(({ code, typical }) => [code, typical]));
 
-  const toggle = (id: ClueId) =>
-    setSeen(
-      seen.includes(id) ? seen.filter((s) => s !== id) : [...seen.filter((s) => s !== OPPOSITE[id]), id],
-    );
+  const toggle = (id: ClueId) => {
+    const opposite = atlas.opposites.find((pair) => pair.includes(id))?.find((other) => other !== id);
+    setSeen(seen.includes(id) ? seen.filter((s) => s !== id) : [...seen.filter((s) => s !== opposite), id]);
+  };
 
   const fill = (code: MapCode) => {
-    if (!seen.length) return stateColor(code);
+    if (!seen.length) return placeColor(atlas, code);
     const typical = lit.get(code);
     return typical === undefined ? LAND_DIM : typical ? ACCENT : ACCENT_PALE;
   };
@@ -38,11 +35,13 @@ export default function StreetDetector({ locale }: { locale: Locale }) {
   return (
     <div className="split is-even">
       <div>
-        <UsMap
-          t={ui.map}
+        <InteractiveMap
+          content={content}
           fill={fill}
-          tooltip={(code) => (code === 'DC' ? DC.name : STATES[code].name)}
-          onPick={(code) => code !== 'DC' && location.assign(statePath(locale, code))}
+          names
+          onPick={(code) => {
+            if (isPlace(content, code)) location.assign(placePath(edition, atlas.places[code]));
+          }}
         />
         <div className="matches" aria-live="polite">
           {!seen.length ? (
@@ -50,17 +49,17 @@ export default function StreetDetector({ locale }: { locale: Locale }) {
           ) : (
             <>
               <p>
-                <b>{match.complete ? t.matches(match.states.length) : t.noMatch}</b>
+                <b>{match.complete ? t.matches(match.places.length) : t.noMatch}</b>
                 {match.complete ? '. ' : t.closest(match.hits, seen.length)}
-                {match.complete && match.states.some((s) => !s.typical) && t.pale}
+                {match.complete && match.places.some((s) => !s.typical) && t.pale}
               </p>
               <div className="row">
-                {match.states.slice(0, SHOWN).map(({ code }) => (
-                  <a key={code} className="chip" href={statePath(locale, code)}>
-                    {STATES[code].name}
+                {match.places.slice(0, SHOWN).map(({ code }) => (
+                  <a key={code} className="chip" href={placePath(edition, atlas.places[code])}>
+                    {nameOf(content, code)}
                   </a>
                 ))}
-                {match.states.length > SHOWN && <span>{t.more(match.states.length - SHOWN)}</span>}
+                {match.places.length > SHOWN && <span>{t.more(match.places.length - SHOWN)}</span>}
               </div>
             </>
           )}
@@ -86,8 +85,8 @@ export default function StreetDetector({ locale }: { locale: Locale }) {
           </div>
         )}
         <div className="row" role="group" aria-label={t.groupsLabel}>
-          {CLUE_GROUPS.map((id) => {
-            const chosen = seen.filter((s) => clueById(s).group === id).length;
+          {atlas.clueGroups.map((id) => {
+            const chosen = seen.filter((s) => clueById(atlas, s).group === id).length;
             return (
               <button
                 key={id}
@@ -103,13 +102,15 @@ export default function StreetDetector({ locale }: { locale: Locale }) {
           })}
         </div>
         <ul className="clue-picker" key={group}>
-          {CLUES.filter((clue) => clue.group === group).map(({ id }) => (
-            <li key={id}>
-              <button type="button" aria-pressed={seen.includes(id)} onClick={() => toggle(id)}>
-                <ClueText id={id} content={content} />
-              </button>
-            </li>
-          ))}
+          {atlas.clues
+            .filter((clue) => clue.group === group)
+            .map(({ id }) => (
+              <li key={id}>
+                <button type="button" aria-pressed={seen.includes(id)} onClick={() => toggle(id)}>
+                  <ClueText id={id} content={content} />
+                </button>
+              </li>
+            ))}
         </ul>
       </div>
     </div>

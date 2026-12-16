@@ -1,6 +1,6 @@
 ---
-import type { Photo } from '@/data/photos';
 import { licenseUrl } from '@/lib/license';
+import type { Photo } from '@/lib/photos';
 
 const { photo } = Astro.props as { photo: Photo };
 const url = licenseUrl(photo.license);

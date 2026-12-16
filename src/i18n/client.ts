@@ -1,18 +1,14 @@
 import { use } from 'react';
-import type { Locale } from '@/config/locales';
-import type { Content } from './types';
+import type { Content, Edition } from './types';
 
-const LOADERS: Record<Locale, () => Promise<{ default: Content }>> = {
-  az: () => import('./az'),
-  en: () => import('./en'),
-  tr: () => import('./tr'),
-  ru: () => import('./ru'),
-};
-const loaded: Partial<Record<Locale, Promise<Content>>> = {};
+const LOADERS = import.meta.glob<Content>('/src/atlases/*/content/*.ts', { import: 'default' });
+const loaded: Record<string, Promise<Content>> = {};
 
-/** Texts of one language, downloaded once. */
-export const loadContent = (locale: Locale): Promise<Content> =>
-  (loaded[locale] ??= LOADERS[locale]().then((module) => module.default));
+/** One atlas in one language, downloaded once. */
+export function loadContent({ atlas, locale }: Edition): Promise<Content> {
+  const file = `/src/atlases/${atlas}/content/${locale}.ts`;
+  return (loaded[file] ??= (LOADERS[file] as () => Promise<Content>)());
+}
 
-/** The page's texts. The server-rendered HTML stays on screen until they arrive. */
-export const useContent = (locale: Locale): Content => use(loadContent(locale));
+/** What the page shows. The server-rendered HTML stays on screen until it arrives. */
+export const useContent = (edition: Edition): Content => use(loadContent(edition));

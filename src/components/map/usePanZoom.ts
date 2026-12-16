@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import type { Point } from '@/data/types';
-import { clampView, HOME, zoomView, type ViewBox } from '@/lib/geo';
+import type { Point, ViewBox } from '@/atlases/types';
+import { clampView, zoomView } from '@/lib/geo';
+
+/** Trackpad pinch in Safari. Other browsers send it as a wheel event with Ctrl. */
+type GestureEvent = Event & { scale: number; clientX: number; clientY: number };
 
 const DRAG_THRESHOLD = 7;
 const DURATION = 380;
@@ -11,7 +14,7 @@ const sameView = (a: ViewBox, b: ViewBox) => a.every((n, i) => Math.abs(n - (b[i
  * Pan, pinch and zoom for the map. While the view moves, the SVG's viewBox is set directly;
  * React state (and so the labels) catches up once the movement ends.
  */
-export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: ViewBox) {
+export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, home: ViewBox, target: ViewBox) {
   const [view, setView] = useState<ViewBox>(target);
   const live = useRef<ViewBox>(target);
   const frame = useRef(0);
@@ -33,7 +36,7 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: View
   const moveTo = useCallback(
     (next: ViewBox) => {
       cancelAnimationFrame(frame.current);
-      const to = clampView(next);
+      const to = clampView(home, next);
       const from = live.current;
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden;
       if (still || sameView(from, to)) {
@@ -52,7 +55,7 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: View
       };
       frame.current = requestAnimationFrame(step);
     },
-    [draw, settle, svgRef],
+    [draw, home, settle, svgRef],
   );
 
   // Follow the view the page asks for.
@@ -94,12 +97,12 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: View
         dragged.current = true;
         if (!gap) gap = distance;
         else if (Math.abs(distance - gap) > 3) {
-          draw(zoomView(live.current, gap / distance, toMap((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)));
+          draw(zoomView(home, live.current, gap / distance, toMap((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)));
           gap = distance;
         }
         return;
       }
-      if (live.current[2] >= HOME[2] - 1) return; // the whole map is visible, let the page scroll
+      if (live.current[2] >= home[2] - 1) return; // the whole map is visible, let the page scroll
       const dx = e.clientX - last[0];
       const dy = e.clientY - last[1];
       if (!dragged.current) {
@@ -111,7 +114,7 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: View
       pointers.set(e.pointerId, here);
       const units = unitsPerPixel();
       const [x, y, w, h] = live.current;
-      draw(clampView([x - dx * units, y - dy * units, w, h]));
+      draw(clampView(home, [x - dx * units, y - dy * units, w, h]));
     };
     const onUp = (e: PointerEvent) => {
       if (pointers.delete(e.pointerId) && dragged.current) settle();
@@ -124,11 +127,24 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: View
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      draw(zoomView(live.current, e.deltaY > 0 ? 1.12 : 0.89, toMap(e.clientX, e.clientY)));
+      draw(zoomView(home, live.current, e.deltaY > 0 ? 1.12 : 0.89, toMap(e.clientX, e.clientY)));
       window.clearTimeout(wheelTimer);
       wheelTimer = window.setTimeout(settle, 120);
     };
 
+    let scale = 1;
+    const onGesture = (event: Event) => {
+      if (pointers.size) return; // two fingers on a touch screen, handled above
+      const e = event as GestureEvent;
+      e.preventDefault();
+      if (e.type === 'gesturechange')
+        draw(zoomView(home, live.current, scale / e.scale, toMap(e.clientX, e.clientY)));
+      scale = e.scale;
+      if (e.type === 'gestureend') settle();
+    };
+    const GESTURES = ['gesturestart', 'gesturechange', 'gestureend'];
+
+    for (const type of GESTURES) svg.addEventListener(type, onGesture, { passive: false });
     svg.addEventListener('pointerdown', onDown);
     svg.addEventListener('pointermove', onMove);
     svg.addEventListener('pointerup', onUp);
@@ -137,6 +153,7 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: View
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       window.clearTimeout(wheelTimer);
+      for (const type of GESTURES) svg.removeEventListener(type, onGesture);
       svg.removeEventListener('pointerdown', onDown);
       svg.removeEventListener('pointermove', onMove);
       svg.removeEventListener('pointerup', onUp);
@@ -144,9 +161,12 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, target: View
       svg.removeEventListener('pointerleave', onLeave);
       svg.removeEventListener('wheel', onWheel);
     };
-  }, [draw, settle, svgRef]);
+  }, [draw, home, settle, svgRef]);
 
-  const zoomBy = useCallback((factor: number) => moveTo(zoomView(live.current, factor)), [moveTo]);
+  const zoomBy = useCallback(
+    (factor: number) => moveTo(zoomView(home, live.current, factor)),
+    [home, moveTo],
+  );
   /** True right after a drag, so the click that ends it is not taken for a tap. */
   const consumeDrag = useCallback(() => {
     const was = dragged.current;

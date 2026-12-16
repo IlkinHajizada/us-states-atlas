@@ -1,0 +1,100 @@
+---
+import { getContent } from '@/i18n';
+import type { Edition } from '@/i18n/types';
+import { starPoints } from '@/lib/geo';
+import AboutPage from '@/views/About.astro';
+import type { UsUi } from './types';
+import UnitConverter from './UnitConverter';
+
+const { edition } = Astro.props as { edition: Edition };
+const { ui } = getContent<UsUi['own']>(edition);
+const t = ui.own;
+
+// The flag: 13 stripes, and 50 stars in nine rows of six and five.
+const stripe = 1000 / 13;
+const canton = stripe * 7;
+const stars = Array.from({ length: 9 }, (_, row) =>
+  Array.from({ length: row % 2 ? 5 : 6 }, (_, col) =>
+    starPoints((760 / 12) * (2 * col + 1 + (row % 2)), (canton / 10) * (row + 1), 30.8),
+  ),
+).flat();
+const seats = (count: number, perColumn: number, x: number, y: number, gap: number) =>
+  Array.from({ length: count }, (_, i) => [x + Math.floor(i / perColumn) * gap, y + (i % perColumn) * gap]);
+const majority = (320 * 270) / 538;
+/** States where the famous city is not the capital. */
+const TRAPS = ['NY', 'CA', 'IL', 'TX', 'FL', 'PA', 'NV', 'WA', 'MI', 'LA'] as const;
+---
+
+<AboutPage edition={edition} traps={TRAPS}>
+  <Fragment slot="flag">
+    <svg class="flag" viewBox="0 0 1900 1000" role="img" aria-label={ui.about.flag.alt}>
+      {Array.from({ length: 13 }, (_, i) => (
+        <rect y={i * stripe} width="1900" height={stripe + 0.5} fill={i % 2 ? '#fff' : '#b31942'} />
+      ))}
+      <rect width="760" height={canton} fill="#0a3161"></rect>
+      {stars.map((points) => (
+        <polygon points={points} fill="#fff" />
+      ))}
+    </svg>
+  </Fragment>
+
+  <Fragment slot="system">
+    <section class="band is-blue">
+      <h2>{t.power.heading}</h2>
+      <p class="lead">{t.power.lead}</p>
+      <div class="columns is-three branches">
+        <div>
+          <svg viewBox="0 0 320 150" role="img" aria-label={t.power.congress.alt}>
+            {seats(100, 14, 6, 10, 10).map(([x, y]) => (
+              <circle cx={x} cy={y} r="4" fill="#ffc72c" />
+            ))}
+            {seats(435, 19, 100, 8, 7.4).map(([x, y]) => (
+              <circle cx={x} cy={y} r="2.7" fill="#fff" />
+            ))}
+          </svg>
+          <h3>{t.power.congress.title}</h3>
+          <p>{t.power.congress.text}</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 320 150" role="img" aria-label={t.power.president.alt}>
+            <rect y="60" width="320" height="50" rx="6" fill="#ffffff40"></rect>
+            <rect y="60" width={majority} height="50" rx="6" fill="#ffc72c"></rect>
+            <text x="10" y="93" font-size="26" font-weight="800" fill="#10211c">
+              270
+            </text>
+            <text x="312" y="93" font-size="26" font-weight="800" fill="#fff" text-anchor="end">
+              538
+            </text>
+            <path d={`M${majority} 44v74`} stroke="#fff" stroke-width="3"></path>
+            <text x={majority} y="34" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">
+              {t.power.majority}
+            </text>
+          </svg>
+          <h3>{t.power.president.title}</h3>
+          <p>{t.power.president.text}</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 320 150" role="img" aria-label={t.power.court.alt}>
+            {Array.from({ length: 9 }, (_, i) => (
+              <g
+                transform={`translate(${20 + i * 35} ${62 + Math.abs(i - 4) * 5})`}
+                fill={i === 4 ? '#ffc72c' : '#fff'}
+              >
+                <path d="M-15 66V34q0-16 15-16t15 16v32z" />
+                <circle r="11" />
+                <path d="M-6 19L0 32 6 19" fill="#17479e" />
+              </g>
+            ))}
+          </svg>
+          <h3>{t.power.court.title}</h3>
+          <p>{t.power.court.text}</p>
+        </div>
+      </div>
+    </section>
+  </Fragment>
+
+  <Fragment slot="tool">
+    <h2>{t.units.heading}</h2>
+    <UnitConverter client:visible edition={edition} />
+  </Fragment>
+</AboutPage>

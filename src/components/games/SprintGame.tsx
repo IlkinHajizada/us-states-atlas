@@ -1,22 +1,23 @@
 import { useEffect, useState } from 'react';
-import type { Locale } from '@/config/locales';
-import { CODES, STATES } from '@/data/atlas';
-import type { MapCode, StateCode } from '@/data/types';
+import type { MapCode, PlaceCode } from '@/atlases/types';
 import { useContent } from '@/i18n/client';
+import type { Edition } from '@/i18n/types';
 import { ACCENT, LAND, WRONG } from '@/lib/colors';
+import { isPlace, nameOf } from '@/lib/names';
 import { saveBest } from '@/lib/progress';
-import { matchStateName } from '@/lib/search';
-import { UsMap } from '../map/UsMap';
+import { matchPlaceName } from '@/lib/search';
+import { InteractiveMap } from '../map/InteractiveMap';
 
 const LIMIT_SECONDS = 600;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-/** Type as many states as you remember. The clock starts with the first letter. */
-export default function SprintGame({ locale }: { locale: Locale }) {
-  const { ui, states: texts } = useContent(locale);
+/** Type as many names as you remember. The clock starts with the first letter. */
+export default function SprintGame({ edition }: { edition: Edition }) {
+  const content = useContent(edition);
+  const { atlas, ui, places: texts } = content;
   const t = ui.games.sprint;
   const [text, setText] = useState('');
-  const [found, setFound] = useState<StateCode[]>([]);
+  const [found, setFound] = useState<PlaceCode[]>([]);
   const [message, setMessage] = useState('');
   const [running, setRunning] = useState(false);
   const [left, setLeft] = useState(LIMIT_SECONDS);
@@ -34,19 +35,19 @@ export default function SprintGame({ locale }: { locale: Locale }) {
   }, [running, over]);
 
   useEffect(() => {
-    if (over) saveBest('sprint', found.length);
-  }, [found.length, over]);
+    if (over) saveBest(atlas.id, 'sprint', found.length);
+  }, [atlas.id, found.length, over]);
 
   const type = (value: string) => {
     setText(value);
     if (value) setRunning(true);
-    const code = matchStateName(value, texts);
+    const code = matchPlaceName(value, content);
     if (!code) return;
     setText('');
-    if (found.includes(code)) return setMessage(t.already(STATES[code].name));
+    if (found.includes(code)) return setMessage(t.already(nameOf(content, code)));
     setFound([...found, code]);
-    setMessage(t.added(STATES[code].name, STATES[code].capital));
-    if (found.length + 1 === CODES.length) setOver(true);
+    setMessage(t.added(nameOf(content, code), texts[code].capital));
+    if (found.length + 1 === atlas.codes.length) setOver(true);
   };
   const restart = () => {
     setText('');
@@ -57,25 +58,27 @@ export default function SprintGame({ locale }: { locale: Locale }) {
     setOver(false);
   };
 
-  const forgotten = CODES.filter((code) => !found.includes(code));
+  const forgotten = atlas.codes.filter((code) => !found.includes(code));
   const fill = (code: MapCode) =>
-    code === 'DC' ? LAND : found.includes(code) ? ACCENT : over ? WRONG : LAND;
+    !isPlace(content, code) ? LAND : found.includes(code) ? ACCENT : over ? WRONG : LAND;
 
   return (
     <>
       <p className="stats">{t.timeLeft(clock(left))}</p>
       <div className="progress">
-        <i style={{ width: `${found.length * 2}%` }} />
+        <i style={{ width: `${(found.length / atlas.codes.length) * 100}%` }} />
       </div>
       <div className="play">
         <div className="ask">
-          <h2>{found.length} / 50</h2>
+          <h2>
+            {found.length} / {atlas.codes.length}
+          </h2>
           {over ? (
             <>
               <p className="feedback">
                 {forgotten.length ? (
                   <>
-                    <b>{t.forgot}:</b> {forgotten.map((code) => STATES[code].name).join(', ')}
+                    <b>{t.forgot}:</b> {forgotten.map((code) => nameOf(content, code)).join(', ')}
                   </>
                 ) : (
                   <b>{t.perfect}</b>
@@ -88,9 +91,9 @@ export default function SprintGame({ locale }: { locale: Locale }) {
           ) : (
             <>
               <p>{t.hint}</p>
-              <label htmlFor="state-name">{t.input}</label>
+              <label htmlFor="place-name">{t.input}</label>
               <input
-                id="state-name"
+                id="place-name"
                 type="text"
                 value={text}
                 autoComplete="off"
@@ -105,7 +108,7 @@ export default function SprintGame({ locale }: { locale: Locale }) {
           )}
         </div>
         <div className="board">
-          <UsMap t={ui.map} fill={fill} labels={over ? 'all' : new Set<MapCode>(found)} />
+          <InteractiveMap content={content} fill={fill} labels={over ? 'all' : new Set<MapCode>(found)} />
         </div>
         {!over && (
           <div className="options-row">

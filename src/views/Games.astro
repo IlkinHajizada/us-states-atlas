@@ -1,23 +1,23 @@
 ---
-import type { Locale } from '@/config/locales';
 import AdSlot from '@/components/AdSlot.astro';
 import GameArt from '@/components/games/GameArt.astro';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
 import { GAME_IDS, gamePath } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
 
-const { locale } = Astro.props as { locale: Locale };
-const { ui } = getContent(locale);
+const { edition } = Astro.props as { edition: Edition };
+const { atlas, ui } = getContent(edition);
 ---
 
-<Layout locale={locale} page="games" {...ui.pages.games}>
+<Layout edition={edition} page="games" {...ui.pages.games}>
   <section class="stage">
     <h1>{ui.games.heading}</h1>
     <ul class="games">
       {GAME_IDS.map((id) => (
         <li class={`is-${id}`}>
-          <a href={gamePath(locale, id)}>
-            <GameArt game={id} />
+          <a href={gamePath(edition, id)}>
+            <GameArt atlas={atlas} game={id} />
             <strong>{ui.games.list[id].title}</strong>
             <span>{ui.games.list[id].text}</span>
             <em data-best={id} hidden />
@@ -26,17 +26,19 @@ const { ui } = getContent(locale);
       ))}
     </ul>
   </section>
-  <AdSlot locale={locale} place="games" />
+  <AdSlot locale={edition.locale} place="games" />
 </Layout>
 
 <script>
-  import type { Locale } from '@/config/locales';
   import { loadContent } from '@/i18n/client';
   import type { GameId } from '@/i18n/routes';
+  import { editionOfPage } from '@/lib/page';
   import { getProgress } from '@/lib/progress';
 
-  const { best } = getProgress();
-  const { ui } = await loadContent(document.documentElement.lang as Locale);
+  const edition = editionOfPage();
+  if (!edition) throw new Error('The games page belongs to an atlas');
+  const { best } = getProgress(edition.atlas);
+  const { ui } = await loadContent(edition);
   const t = ui.games.best;
   for (const element of document.querySelectorAll<HTMLElement>('[data-best]')) {
     const id = element.dataset.best as GameId;

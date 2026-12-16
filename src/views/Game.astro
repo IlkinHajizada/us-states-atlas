@@ -1,53 +1,57 @@
 ---
 import { getImage } from 'astro:assets';
-import type { Locale } from '@/config/locales';
 import QuizGame from '@/components/games/QuizGame';
 import RouteGame from '@/components/games/RouteGame';
 import SprintGame from '@/components/games/SprintGame';
 import type { PhotoMap } from '@/components/games/types';
-import { PHOTO_CODES, photoOf } from '@/data/photos';
 import Layout from '@/layouts/Layout.astro';
 import { getContent } from '@/i18n';
 import { gamePath, pagePath, type GameId } from '@/i18n/routes';
+import type { Edition } from '@/i18n/types';
+import { photoCodes, photoOf } from '@/lib/photos';
 
 interface Props {
-  locale: Locale;
+  edition: Edition;
   game: GameId;
 }
-const { locale, game } = Astro.props;
-const { ui } = getContent(locale);
+const { edition, game } = Astro.props;
+const { ui } = getContent(edition);
 const { title, text } = ui.games.list[game];
 
 const photos: PhotoMap = {};
 if (game === 'street') {
-  for (const code of PHOTO_CODES) {
-    const photo = photoOf(code);
+  for (const code of photoCodes(edition.atlas)) {
+    const photo = photoOf(edition.atlas, code);
     if (!photo) continue;
     const { src } = await getImage({ src: photo.image, width: 800, format: 'webp' });
-    photos[code] = { src, caption: photo.caption[locale], credit: `${photo.author}, ${photo.license}` };
+    photos[code] = {
+      src,
+      caption: photo.caption[edition.locale],
+      credit: `${photo.author}, ${photo.license}`,
+    };
   }
 }
 ---
 
 <Layout
-  locale={locale}
+  edition={edition}
   page="games"
-  path={(other) => gamePath(other, game)}
+  path={(locale) => gamePath({ ...edition, locale }, game)}
   title={ui.games.pageTitle(title)}
   description={text}
 >
   <section class="stage">
     <p class="crumbs">
-      <a href={pagePath(locale, 'games')}>{ui.games.back}</a>
+      <a href={pagePath(edition, 'games')}>{ui.games.back}</a>
     </p>
     <h1>{title}</h1>
     <p class="lead">{text}</p>
     {game === 'route' ? (
-      <RouteGame client:load locale={locale} />
+      <RouteGame client:load edition={edition} />
     ) : game === 'sprint' ? (
-      <SprintGame client:load locale={locale} />
+      <SprintGame client:load edition={edition} />
     ) : (
-      <QuizGame client:load locale={locale} quiz={game} photos={photos} />
+      <QuizGame client:load edition={edition} quiz={game} photos={photos} />
     )}
   </section>
 </Layout>

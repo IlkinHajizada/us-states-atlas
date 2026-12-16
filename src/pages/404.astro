@@ -1,22 +1,28 @@
 ---
 import { DEFAULT_LOCALE, LOCALES } from '@/config/locales';
 import Layout from '@/layouts/Layout.astro';
-import { getContent } from '@/i18n';
-import { pagePath } from '@/i18n/routes';
+import { getCommon } from '@/i18n';
+import { sitePath } from '@/i18n/routes';
 
 // Static hosts have a single 404 page, so it speaks every language.
-const { site } = getContent(DEFAULT_LOCALE).ui;
+const { site } = getCommon(DEFAULT_LOCALE);
 ---
 
-<Layout locale={DEFAULT_LOCALE} title={site.notFound} description={site.notFoundText} noindex>
+<Layout
+  locale={DEFAULT_LOCALE}
+  path={(locale) => sitePath(locale, 'home')}
+  title={site.notFound}
+  description={site.notFoundText}
+  noindex
+>
   <section class="stage not-found">
     <h1 class="score">404</h1>
     {LOCALES.map((locale) => {
-      const t = getContent(locale).ui.site;
+      const t = getCommon(locale).site;
       return (
         <div lang={locale}>
           <h2>{t.notFound}</h2>
-          <a class="btn" href={pagePath(locale, 'home')}>
+          <a class="btn" href={sitePath(locale, 'home')}>
             {t.toMap}
           </a>
         </div>
