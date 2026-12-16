@@ -1,0 +1,81 @@
+---
+import type { Locale } from '@/config/locales';
+import AdSlot from '@/components/AdSlot.astro';
+import { Marker } from '@/components/street/StreetBits';
+import StreetDetector from '@/components/street/StreetDetector';
+import { LOOKALIKES } from '@/data/clues';
+import { CODES, STATES } from '@/data/states';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { gamePath, statePath } from '@/i18n/routes';
+
+const { locale } = Astro.props as { locale: Locale };
+const { ui, street } = getContent(locale);
+const t = ui.street;
+const alt = ui.streetCard.markerAlt;
+const byName = [...CODES].sort((a, b) => STATES[a].name.localeCompare(STATES[b].name));
+---
+
+<Layout locale={locale} page="street" {...ui.pages.street}>
+  <section class="stage">
+    <h1>{t.heading}</h1>
+    <p class="lead">{t.lead}</p>
+    <StreetDetector client:load locale={locale} />
+  </section>
+
+  <section class="band is-blue">
+    <h2>{t.orderHeading}</h2>
+    <ol class="order">
+      {t.order.map(({ title, text }) => (
+        <li>
+          <b>{title}</b>
+          {text}
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="band">
+    <h2>{t.lookalikes}</h2>
+    <ul class="lookalikes">
+      {LOOKALIKES.map(({ id, states }) => (
+        <li>
+          <h3>{street.lookalikes[id].title}</h3>
+          <p>{street.lookalikes[id].tip}</p>
+          <ul>
+            {states.map((code) => (
+              <li>
+                <Marker code={code} size={52} alt={alt(STATES[code].name)} />
+                <span>
+                  <a href={statePath(locale, code)}>{STATES[code].name}</a>
+                  <br />
+                  {street.lookalikes[id].states[code]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <AdSlot locale={locale} place="street" />
+
+  <section class="band is-tinted">
+    <h2>{t.markers}</h2>
+    <p class="lead">{t.markersLead}</p>
+    <ul class="markers">
+      {byName.map((code) => (
+        <li>
+          <a href={statePath(locale, code)}>
+            <Marker code={code} size={84} alt="" />
+            {STATES[code].name}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a class="btn" href={gamePath(locale, 'street')}>
+      {t.play}
+    </a>
+  </section>
+</Layout>

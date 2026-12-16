@@ -1,0 +1,40 @@
+---
+import type { Locale } from '@/config/locales';
+import Layout from '@/layouts/Layout.astro';
+import { REGION_IDS } from '@/data/regions';
+import { CODES, STATES } from '@/data/states';
+import { getContent } from '@/i18n';
+import { statePath } from '@/i18n/routes';
+import { regionColor } from '@/lib/colors';
+import { localName } from '@/lib/names';
+
+const { locale } = Astro.props as { locale: Locale };
+const { ui, states } = getContent(locale);
+---
+
+<Layout locale={locale} page="states" {...ui.pages.states}>
+  <section class="band">
+    <h1>{ui.pages.states.nav}</h1>
+    <p class="lead">{ui.pages.states.description}</p>
+    {REGION_IDS.map((region) => (
+      <>
+        <h2 class="region-title" style={`--color:${regionColor(region)}`}>
+          {ui.regions[region]}
+        </h2>
+        <ul class="state-list">
+          {CODES.filter((code) => STATES[code].region === region).map((code) => (
+            <li>
+              <a href={statePath(locale, code)}>
+                <b>{code}</b>
+                <span>
+                  <strong>{STATES[code].name}</strong>
+                  <small>{[localName(code, states), STATES[code].capital].filter(Boolean).join(', ')}</small>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </>
+    ))}
+  </section>
+</Layout>

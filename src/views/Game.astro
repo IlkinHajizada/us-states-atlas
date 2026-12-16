@@ -1,0 +1,47 @@
+---
+import { getImage } from 'astro:assets';
+import type { Locale } from '@/config/locales';
+import QuizGame from '@/components/games/QuizGame';
+import RouteGame from '@/components/games/RouteGame';
+import SprintGame from '@/components/games/SprintGame';
+import type { PhotoMap } from '@/components/games/types';
+import { PHOTO_CODES, photoOf } from '@/data/photos';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { pagePath, type GameId } from '@/i18n/routes';
+
+interface Props {
+  locale: Locale;
+  game: GameId;
+}
+const { locale, game } = Astro.props;
+const { ui } = getContent(locale);
+const { title, text } = ui.games.list[game];
+
+const photos: PhotoMap = {};
+if (game === 'street') {
+  for (const code of PHOTO_CODES) {
+    const photo = photoOf(code);
+    if (!photo) continue;
+    const { src } = await getImage({ src: photo.image, width: 800, format: 'webp' });
+    photos[code] = { src, caption: photo.caption[locale], credit: `${photo.author}, ${photo.license}` };
+  }
+}
+---
+
+<Layout locale={locale} page="games" title={ui.games.pageTitle(title)} description={text}>
+  <section class="stage">
+    <p class="crumbs">
+      <a href={pagePath(locale, 'games')}>{ui.games.back}</a>
+    </p>
+    <h1>{title}</h1>
+    <p class="lead">{text}</p>
+    {game === 'route' ? (
+      <RouteGame client:load locale={locale} />
+    ) : game === 'sprint' ? (
+      <SprintGame client:load locale={locale} />
+    ) : (
+      <QuizGame client:load locale={locale} quiz={game} photos={photos} />
+    )}
+  </section>
+</Layout>

@@ -1,0 +1,124 @@
+---
+import { Font } from 'astro:assets';
+import { PUBLIC_ADSENSE_CLIENT, PUBLIC_SUPPORT_URL } from 'astro:env/client';
+import { LOCALE_INFO, type Locale } from '@/config/locales';
+import { getContent } from '@/i18n';
+import { pagePath, type PageId } from '@/i18n/routes';
+import { MAP_SPRITE } from '@/lib/geo';
+import '@/styles/tokens.css';
+import '@/styles/base.css';
+import '@/styles/components.css';
+import '@/styles/map.css';
+import '@/styles/games.css';
+import '@/styles/street.css';
+
+interface Props {
+  locale: Locale;
+  /** Section shown as current in the navigation. */
+  page?: PageId;
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+
+const { locale, page, title, description, noindex = false } = Astro.props;
+const { ui } = getContent(locale);
+const NAV: PageId[] = ['home', 'states', 'route', 'games', 'street', 'about', 'plates'];
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const image = new URL('/og.png', Astro.site).href;
+const ads = LOCALE_INFO[locale].adsense && PUBLIC_ADSENSE_CLIENT;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | {ui.site.name}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={ui.site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#00573f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={MAP_SPRITE} as="image" type="image/svg+xml" />
+    <Font cssVariable="--font-body" preload />
+    <Font cssVariable="--font-plate" preload />
+    {ads && (
+      <script
+        is:inline
+        async
+        crossorigin="anonymous"
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ads}`}
+      />
+    )}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      {ui.site.skip}
+    </a>
+    <header>
+      <div class="top">
+        <a class="brand" href={pagePath(locale, 'home')}>
+          {ui.site.name}
+        </a>
+        <a class="counter" href={pagePath(locale, 'plates')}>
+          <b data-plate-count>0</b> / 50 {ui.site.plates}
+        </a>
+      </div>
+      <nav class="scroll" aria-label={ui.site.nav}>
+        {NAV.map((id) => (
+          <a href={pagePath(locale, id)} aria-current={id === page ? 'page' : undefined}>
+            {ui.pages[id].nav}
+          </a>
+        ))}
+      </nav>
+    </header>
+    <main id="main">
+      <noscript>
+        <p class="notice">{ui.site.noScript}</p>
+      </noscript>
+      <slot />
+    </main>
+    <footer>
+      <p>{ui.site.footer}</p>
+      <p>{ui.site.disclaimer}</p>
+      <ul>
+        {(['sources', 'privacy'] as const).map((id) => (
+          <li>
+            <a href={pagePath(locale, id)}>{ui.pages[id].nav}</a>
+          </li>
+        ))}
+        {PUBLIC_SUPPORT_URL && (
+          <li>
+            <a href={PUBLIC_SUPPORT_URL} rel="noopener">
+              {ui.site.support}
+            </a>
+          </li>
+        )}
+      </ul>
+    </footer>
+    <script>
+      import { getProgress, onProgress, ownedPlates } from '@/lib/progress';
+
+      const counter = document.querySelector('[data-plate-count]');
+      const update = () => {
+        if (counter) counter.textContent = String(ownedPlates(getProgress()).length);
+      };
+      update();
+      onProgress(update);
+      // Keep the current tab visible on narrow screens without moving the page.
+      const current = document.querySelector<HTMLElement>('nav [aria-current]');
+      if (current?.parentElement) {
+        current.parentElement.scrollLeft =
+          current.offsetLeft - current.parentElement.clientWidth / 2 + current.offsetWidth / 2;
+      }
+    </script>
+  </body>
+</html>

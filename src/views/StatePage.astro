@@ -1,0 +1,157 @@
+---
+import type { Locale } from '@/config/locales';
+import AdSlot from '@/components/AdSlot.astro';
+import RoadPhoto from '@/components/street/RoadPhoto.astro';
+import StaticMap from '@/components/map/StaticMap.astro';
+import { Plate } from '@/components/state/Plate';
+import { SpeakButton } from '@/components/state/SpeakButton';
+import { ClueText, StreetSigns } from '@/components/street/StreetBits';
+import { CODES, STATES } from '@/data/states';
+import type { StateCode } from '@/data/types';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { gamePath, pagePath, statePath } from '@/i18n/routes';
+import { neighborsOf } from '@/lib/graph';
+import { localName } from '@/lib/names';
+import { topClues } from '@/lib/street';
+
+interface Props {
+  locale: Locale;
+  code: StateCode;
+}
+const { locale, code } = Astro.props;
+const content = getContent(locale);
+const { ui, states } = content;
+const t = ui.state;
+const state = STATES[code];
+const text = states[code];
+const local = localName(code, states);
+const neighbors = neighborsOf(code);
+const byName = [...CODES].sort((a, b) => STATES[a].name.localeCompare(STATES[b].name));
+const position = byName.indexOf(code);
+const previous = byName.at(position - 1) as StateCode;
+const next = byName[(position + 1) % byName.length] as StateCode;
+const { digits } = ui.format;
+
+const facts: [string, string][] = [
+  [t.capital, state.capital],
+  [t.largestCity, state.largestCity],
+  [t.population, digits(state.population)],
+  [t.area, `${digits(state.areaKm2)} km²`],
+  [t.admitted, t.admittedValue(state.admittedYear, state.admittedOrder)],
+  [t.electoralVotes, String(state.electoralVotes)],
+  [t.region, ui.regions[state.region]],
+  [t.timeZone, ui.zones[state.timeZone]],
+  [t.code, code],
+  [t.nickname, text.nickname],
+];
+const breadcrumbs = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: ui.pages.states.nav,
+      item: new URL(pagePath(locale, 'states'), Astro.site),
+    },
+    { '@type': 'ListItem', position: 2, name: state.name },
+  ],
+};
+---
+
+<Layout
+  locale={locale}
+  page="states"
+  title={t.title(state.name, local)}
+  description={t.description(state.name, state.capital, text.hook)}
+>
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(breadcrumbs)} />
+  <section class="stage">
+    <div class="split">
+      <div>
+        <p class="crumbs">
+          <a href={pagePath(locale, 'states')}>{t.all}</a>
+        </p>
+        <div class="state-heading">
+          <h1>
+            {state.name}
+            {local && <small>{local}</small>}
+          </h1>
+          <SpeakButton client:idle text={state.name} label={t.listen} />
+        </div>
+        <StaticMap
+          colors={{ [code]: 'var(--yellow)', ...Object.fromEntries(neighbors.map((n) => [n, '#fff'])) }}
+          rest="var(--land-dim)"
+          stars={[{ code, color: '#b01c2e', size: 11 }]}
+          label={t.location(state.name)}
+        />
+      </div>
+      <div class="card">
+        <Plate code={code} />
+        <dl class="facts">
+          {facts.map(([name, value]) => (
+            <>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="band state-story">
+    <div>
+      <h2>{t.remember}</h2>
+      <p class="hook">{text.hook}</p>
+      <p>{text.fact}</p>
+      <p>
+        {t.compareArea(state.areaKm2)}
+        {state.splitTimeZone && ` ${t.splitZone}`}
+      </p>
+    </div>
+    <div>
+      <h2>{neighbors.length ? t.neighbors(neighbors.length) : t.noNeighbors}</h2>
+      <ul class="neighbors">
+        {neighbors.map((n) => (
+          <li>
+            <a href={statePath(locale, n)}>{STATES[n].name}</a>
+          </li>
+        ))}
+      </ul>
+      <a class="btn" href={gamePath(locale, 'find')}>
+        {t.practice}
+      </a>
+    </div>
+  </section>
+
+  <AdSlot locale={locale} place="state" />
+
+  <section class="band is-tinted">
+    <h2>{ui.streetCard.heading}</h2>
+    <p class="lead">{text.landscape}</p>
+    <div class="street">
+      <RoadPhoto code={code} locale={locale} />
+      <StreetSigns code={code} content={content} />
+      <ul class="clues">
+        {topClues(code, 10).map(({ clue, strength }) => (
+          <li>
+            <ClueText id={clue.id} content={content} strength={strength} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <nav class="band pager" aria-label={t.all}>
+    <a href={statePath(locale, previous)} rel="prev">
+      <small>{t.previous}</small>
+      {STATES[previous].name}
+    </a>
+    <a href={statePath(locale, next)} rel="next">
+      <small>{t.next}</small>
+      {STATES[next].name}
+    </a>
+  </nav>
+</Layout>

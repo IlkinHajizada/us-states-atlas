@@ -1,0 +1,402 @@
+{
+  "AK": {
+    "author": "Enrico Blasutto",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Elliott_Highway_ENBLA02.jpg",
+    "caption": {
+      "az": "Elliott şossesi: payızda saralmış ağaclar və cılız küknarlar"
+    }
+  },
+  "AL": {
+    "author": "formulanone",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:BrownsFerryRoadWestCurve-TannerAthens_(39657080761).jpg",
+    "caption": {
+      "az": "Athens yaxınlığında meşəli kənd yolu"
+    }
+  },
+  "AR": {
+    "author": "Brian Stansberry",
+    "license": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Victoria-Hwy-158-ar.jpg",
+    "caption": {
+      "az": "Victoria yaxınlığında dümdüz tarlalar və taxıl elevatoru"
+    }
+  },
+  "AZ": {
+    "author": "Wolfgang Staudt",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:US_Route_89,_Arizona.jpg",
+    "caption": {
+      "az": "US 89: qırmızı qaya və çatları qətranlanmış asfalt"
+    }
+  },
+  "CA": {
+    "author": "CGP Grey",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:2006-08-16_-_05_-_Road_Trip_-_Day_24_-_United_States_-_California_-_Road_-_Pylons_4888872361.jpg",
+    "caption": {
+      "az": "Quru düzənlik, yolun hər iki yanında elektrik dirəkləri"
+    }
+  },
+  "CO": {
+    "author": "Jeffrey Beall",
+    "license": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Baseline_Road_(Colorado).JPG",
+    "caption": {
+      "az": "Baseline Road: quru düzənlik, arxada qarlı Qayalı dağlar"
+    }
+  },
+  "CT": {
+    "author": "Magicpiano",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:ScotlandCT_PalmerRoadRochambeauRoute_1.jpg",
+    "caption": {
+      "az": "Scotland qəsəbəsi: yarpağı tökülmüş meşə və qoşa sarı xətt"
+    }
+  },
+  "DE": {
+    "author": "Dougtone",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:U.S._Route_13_in_Delaware_040807_401.jpg",
+    "caption": {
+      "az": "US 13: düz ərazi və geniş yol"
+    }
+  },
+  "FL": {
+    "author": "Ivan Curra",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:-LAS_PALMAS_SON_NOVIAS_QUE_ESPERAN_-_panoramio.jpg",
+    "caption": {
+      "az": "Palma cərgəsi və düz yol"
+    }
+  },
+  "GA": {
+    "author": "Thomson200",
+    "license": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:U.S._Route_23_in_Clayton,_Georgia,_May_2017.jpg",
+    "caption": {
+      "az": "Clayton: ştatın şimalında meşəli Appalaç dağları"
+    }
+  },
+  "HI": {
+    "author": "Forest & Kim Starr",
+    "license": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Starr_061121-9979_Ricinus_communis.jpg",
+    "caption": {
+      "az": "Qırmızı torpaq yolun kənarını da boyayıb, arxada buludlu dağ"
+    }
+  },
+  "IA": {
+    "author": "inkknife_2000",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Iowa_Blacktop_7-13_(32558721424).jpg",
+    "caption": {
+      "az": "Qarğıdalı tarlaları və boz kənd yolu"
+    }
+  },
+  "ID": {
+    "author": "Rolf Blauert",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Grandview_canyon2_id.jpg",
+    "caption": {
+      "az": "Grand View kanyonu: yovşanlı yamaclar və qaya divarlar"
+    }
+  },
+  "IL": {
+    "author": "Visviva",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Eminence_Township_road_2026-07-05.jpg",
+    "caption": {
+      "az": "Eminence: qarğıdalı tarlası və çınqıllı kənd yolu"
+    }
+  },
+  "IN": {
+    "author": "Derek Jensen (Tysto)",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Indiana-rural-road.jpg",
+    "caption": {
+      "az": "Qarğıdalı tarlaları arasında kənd yolu"
+    }
+  },
+  "KS": {
+    "author": "Doug Kerr",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:US_283_and_56_approaching_US_50_in_Kansas.jpg",
+    "caption": {
+      "az": "US 283 və US 56: düz çöl və geniş səma"
+    }
+  },
+  "KY": {
+    "author": "PrettyRainbowGuy",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Us_68_in_Jessamine_County,_Kentucky.jpg",
+    "caption": {
+      "az": "US 68, Jessamine mahalı: alçaq təpələr və otlaqlar"
+    }
+  },
+  "LA": {
+    "author": "formulanone",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Int55US51-FrontageRoadNorth-HighWaterWarning_(26672092719).jpg",
+    "caption": {
+      "az": "«HIGH WATER» (yolda su var) nişanı və sıx yaşıllıq"
+    }
+  },
+  "MA": {
+    "author": "Raime",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Plimoth_Plantation_Highway.JPG",
+    "caption": {
+      "az": "Plymouth: meşəli təpələr və qoşa sarı xətt"
+    }
+  },
+  "MD": {
+    "author": "Famartin",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:2017-08-28_12_33_49_View_east_along_Maryland_State_Route_992_(John_Deere_Drive)_just_east_of_Hobbs_Road_in_Walston,_Wicomico_County,_Maryland.jpg",
+    "caption": {
+      "az": "992 nömrəli ştat yolu: düz ərazi və meşə zolağı"
+    }
+  },
+  "ME": {
+    "author": "Tony Webster",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Acadia_Park_Loop_Road_(29774230964).jpg",
+    "caption": {
+      "az": "Acadia parkı: payızda iynəyarpaqlı meşə"
+    }
+  },
+  "MI": {
+    "author": "Yinan Chen",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Gfp-michigan-upper-peninsula-road-by-the-lake.jpg",
+    "caption": {
+      "az": "Yuxarı yarımada: meşə və göl sahili"
+    }
+  },
+  "MN": {
+    "author": "Tony Webster",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Brule_Road_near_Minnesota%27s_Gunflint_Trail_(26012001627).jpg",
+    "caption": {
+      "az": "Gunflint Trail yaxınlığında küknar meşəsi və torpaq yol"
+    }
+  },
+  "MO": {
+    "author": "Rdhansen",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Mo_19_and_US_60.jpg",
+    "caption": {
+      "az": "US 60 və ştatın xəritəsi olan 19 nömrəli yol nişanı"
+    }
+  },
+  "MS": {
+    "author": "formulanone",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:MS27sRoad-NorthOfTylertown_(26514875119).jpg",
+    "caption": {
+      "az": "Tylertown yaxınlığında hündür meşənin içindən keçən yol"
+    }
+  },
+  "MT": {
+    "author": "Martina Nolte",
+    "license": "CC BY-SA 3.0 de",
+    "page": "https://commons.wikimedia.org/wiki/File:US_2_im_Flathead_County_(Montana)_DSCF5698.JPG",
+    "caption": {
+      "az": "US 2, Flathead mahalı: qarlı dağlar və iynəyarpaqlı meşə"
+    }
+  },
+  "NC": {
+    "author": "DiscoA340",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Danford_Road_Southeast,_Brunswick_County_(July_2023)_02.jpg",
+    "caption": {
+      "az": "Brunswick mahalı: sıx ağaclar və otlu yol kənarı"
+    }
+  },
+  "ND": {
+    "author": "Masterhatch",
+    "license": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hwy_2_ND.jpg",
+    "caption": {
+      "az": "US 2: dümdüz çöl və əkilmiş ağac zolağı"
+    }
+  },
+  "NE": {
+    "author": "Marek Matulka",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:MM_Road_through_Nebraska.jpg",
+    "caption": {
+      "az": "Dalğalı tarlalar və üfüqə qədər düz yol"
+    }
+  },
+  "NH": {
+    "author": "Ken Gallager",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Success_Road_NH.jpg",
+    "caption": {
+      "az": "Success Road: sıx meşə və yumru dağ"
+    }
+  },
+  "NJ": {
+    "author": "Famartin",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:2018-07-24_15_44_27_View_east_along_U.S._Route_46_just_west_of_New_Jersey_State_Route_21_(McCarter_Highway)_in_Clifton,_Passaic_County,_New_Jersey.jpg",
+    "caption": {
+      "az": "US 46: beton səddin yanından keçən şəhər yolu"
+    }
+  },
+  "NM": {
+    "author": "Mobilus In Mobili",
+    "license": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:U.S._Route_60_Soccoro,_NM_(24511048982).jpg",
+    "caption": {
+      "az": "US 60, Socorro: qırmızımtıl asfalt və quru dağlar"
+    }
+  },
+  "NV": {
+    "author": "AjRagno",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:U.S._Route_50.jpg",
+    "caption": {
+      "az": "US 50: boş yol, yovşan və qarlı dağ silsiləsi"
+    }
+  },
+  "NY": {
+    "author": "Buffaboy",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Zoar_Valley_Road.jpg",
+    "caption": {
+      "az": "Zoar vadisi: payız meşəsində dar yol"
+    }
+  },
+  "OH": {
+    "author": "Nyttend",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Dunn_Road_cornfields.jpg",
+    "caption": {
+      "az": "Dunn Road: xətsiz kənd yolu və qarğıdalı tarlaları"
+    }
+  },
+  "OK": {
+    "author": "Dennis Yang",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Oklahoma_Panhandle_Road.jpg",
+    "caption": {
+      "az": "Ştatın ensiz qərb zolağı (Panhandle): quru, ağacsız düzənlik"
+    }
+  },
+  "OR": {
+    "author": "Kkmd",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Mount_Hood_Highway,_Oregon.jpg",
+    "caption": {
+      "az": "Hood dağı: qarlı vulkan və küknarlar"
+    }
+  },
+  "PA": {
+    "author": "Cramerwiki",
+    "license": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:981Calumet.jpg",
+    "caption": {
+      "az": "Calumet: yaşıl təpələr və ağ anbarlar"
+    }
+  },
+  "RI": {
+    "author": "Juliancolton",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:RI_108_and_US_1_in_Narragansett.JPG",
+    "caption": {
+      "az": "Narragansett: sıx qəsəbə kəsişməsi"
+    }
+  },
+  "SC": {
+    "author": "Nyttend",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Nation_Ford_Road.jpg",
+    "caption": {
+      "az": "Nation Ford Road: kölgəli yarpaqlı meşə"
+    }
+  },
+  "SD": {
+    "author": "Dk4hb",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lower_brule_reservation1_sd.jpg",
+    "caption": {
+      "az": "Lower Brule: otlu təpələr, uzaqda Missuri çayı"
+    }
+  },
+  "TN": {
+    "author": "Idawriter",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Road_north_from_Elizabethton_-_panoramio.jpg",
+    "caption": {
+      "az": "Elizabethton yaxınlığında meşəli Appalaç təpələri"
+    }
+  },
+  "TX": {
+    "author": "Djmaschek",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lissie_TX_US_90A_and_FM_2764.JPG",
+    "caption": {
+      "az": "Lissie: ştatın xəritəsi olan «FARM ROAD» nişanı"
+    }
+  },
+  "UT": {
+    "author": "BLMUtah",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Mule_deer_crossing_the_road_(53658856345).jpg",
+    "caption": {
+      "az": "Qırmızımtıl yol, quru yamac və maral"
+    }
+  },
+  "VA": {
+    "author": "Idawriter",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:South_River,_VA,_USA_-_panoramio_-_Idawriter_(4).jpg",
+    "caption": {
+      "az": "South River: dağ ətəyində hasarlı otlaq"
+    }
+  },
+  "VT": {
+    "author": "Niranjan Arminius",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:US7_CharlotteLakeChamplain_ViewWest_20161011.jpg",
+    "caption": {
+      "az": "US 7-dən Champlain gölünə və dağlara baxış"
+    }
+  },
+  "WA": {
+    "author": "Robert Ashworth",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Along_Washington_State_Highway_14_east_of_Columbia_Gorge_(10755166594).jpg",
+    "caption": {
+      "az": "14 nömrəli yol, Kolumbiya dərəsinin şərqi: quru, sarı otlu təpələr"
+    }
+  },
+  "WI": {
+    "author": "Corey Coyle",
+    "license": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bronner_Road_-_panoramio.jpg",
+    "caption": {
+      "az": "Təpəli kənd yolu və köhnə taxıl anbarları"
+    }
+  },
+  "WV": {
+    "author": "ForestWander",
+    "license": "CC BY-SA 3.0 us",
+    "page": "https://commons.wikimedia.org/wiki/File:West-virginia-winding-autumn-trees-country-road_-_West_Virginia_-_ForestWander.jpg",
+    "caption": {
+      "az": "Dolama dağ yolu və payız meşəsi"
+    }
+  },
+  "WY": {
+    "author": "Adambiswanger1",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Roadside_newcastle,_wyoming.jpg",
+    "caption": {
+      "az": "Newcastle: qırmızımtıl yol kənarı və otlu düzənlik"
+    }
+  }
+}

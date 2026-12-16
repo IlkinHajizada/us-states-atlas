@@ -1,0 +1,15 @@
+---
+import type { Locale } from '@/config/locales';
+import PlateGarage from '@/components/PlateGarage';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+
+const { locale } = Astro.props as { locale: Locale };
+const { ui } = getContent(locale);
+---
+
+<Layout locale={locale} page="plates" {...ui.pages.plates}>
+  <section class="band">
+    <PlateGarage client:load locale={locale} />
+  </section>
+</Layout>

@@ -1,0 +1,228 @@
+---
+import type { Locale } from '@/config/locales';
+import AdSlot from '@/components/AdSlot.astro';
+import Holidays from '@/components/about/Holidays';
+import UnitConverter from '@/components/about/UnitConverter';
+import { CODES, STATES } from '@/data/states';
+import type { StateCode } from '@/data/types';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { gamePath } from '@/i18n/routes';
+import { starPoints } from '@/lib/geo';
+import '@/styles/about.css';
+
+const { locale } = Astro.props as { locale: Locale };
+const { ui, about } = getContent(locale);
+const t = ui.about;
+const { decimal, digits } = ui.format;
+
+const top = (field: 'population' | 'areaKm2') =>
+  [...CODES].sort((a, b) => STATES[b][field] - STATES[a][field]).slice(0, 6);
+const charts = [
+  {
+    title: t.records.population,
+    codes: top('population'),
+    field: 'population',
+    show: (v: number) => decimal(v / 1e6),
+  },
+  {
+    title: t.records.area,
+    codes: top('areaKm2'),
+    field: 'areaKm2',
+    show: (v: number) => digits(Math.round(v / 1000)),
+  },
+] as const;
+const share = (code: StateCode, codes: StateCode[], field: 'population' | 'areaKm2') =>
+  (STATES[code][field] / STATES[codes[0] as StateCode][field]) * 100;
+
+/** States where the famous city is not the capital. */
+const TRAPS: StateCode[] = ['NY', 'CA', 'IL', 'TX', 'FL', 'PA', 'NV', 'WA', 'MI', 'LA'];
+const notLargest = CODES.filter((code) => STATES[code].capital !== STATES[code].largestCity).length;
+
+// The flag: 13 stripes, and 50 stars in nine rows of six and five.
+const stripe = 1000 / 13;
+const canton = stripe * 7;
+const stars = Array.from({ length: 9 }, (_, row) =>
+  Array.from({ length: row % 2 ? 5 : 6 }, (_, col) =>
+    starPoints((760 / 12) * (2 * col + 1 + (row % 2)), (canton / 10) * (row + 1), 30.8),
+  ),
+).flat();
+const seats = (count: number, perColumn: number, x: number, y: number, gap: number) =>
+  Array.from({ length: count }, (_, i) => [x + Math.floor(i / perColumn) * gap, y + (i % perColumn) * gap]);
+const majority = (320 * 270) / 538;
+---
+
+<Layout locale={locale} page="about" {...ui.pages.about}>
+  <section class="band columns">
+    <h1 class="visually-hidden">{ui.pages.about.nav}</h1>
+    <svg class="flag" viewBox="0 0 1900 1000" role="img" aria-label={t.flag.alt}>
+      {Array.from({ length: 13 }, (_, i) => (
+        <rect y={i * stripe} width="1900" height={stripe + 0.5} fill={i % 2 ? '#fff' : '#b31942'} />
+      ))}
+      <rect width="760" height={canton} fill="#0a3161"></rect>
+      {stars.map((points) => (
+        <polygon points={points} fill="#fff" />
+      ))}
+    </svg>
+    <div>
+      <h2>{t.flag.heading}</h2>
+      <ul class="numbers">
+        {t.flag.facts.map(([number, text]) => (
+          <li>
+            <b>{number}</b>
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band is-blue">
+    <h2>{t.power.heading}</h2>
+    <p class="lead">{t.power.lead}</p>
+    <div class="columns is-three branches">
+      <div>
+        <svg viewBox="0 0 320 150" role="img" aria-label={t.power.congress.alt}>
+          {seats(100, 14, 6, 10, 10).map(([x, y]) => (
+            <circle cx={x} cy={y} r="4" fill="#ffc72c" />
+          ))}
+          {seats(435, 19, 100, 8, 7.4).map(([x, y]) => (
+            <circle cx={x} cy={y} r="2.7" fill="#fff" />
+          ))}
+        </svg>
+        <h3>{t.power.congress.title}</h3>
+        <p>{t.power.congress.text}</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 320 150" role="img" aria-label={t.power.president.alt}>
+          <rect y="60" width="320" height="50" rx="6" fill="#ffffff40"></rect>
+          <rect y="60" width={majority} height="50" rx="6" fill="#ffc72c"></rect>
+          <text x="10" y="93" font-size="26" font-weight="800" fill="#10211c">
+            270
+          </text>
+          <text x="312" y="93" font-size="26" font-weight="800" fill="#fff" text-anchor="end">
+            538
+          </text>
+          <path d={`M${majority} 44v74`} stroke="#fff" stroke-width="3"></path>
+          <text x={majority} y="34" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">
+            {t.power.majority}
+          </text>
+        </svg>
+        <h3>{t.power.president.title}</h3>
+        <p>{t.power.president.text}</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 320 150" role="img" aria-label={t.power.court.alt}>
+          {Array.from({ length: 9 }, (_, i) => (
+            <g
+              transform={`translate(${20 + i * 35} ${62 + Math.abs(i - 4) * 5})`}
+              fill={i === 4 ? '#ffc72c' : '#fff'}
+            >
+              <path d="M-15 66V34q0-16 15-16t15 16v32z" />
+              <circle r="11" />
+              <path d="M-6 19L0 32 6 19" fill="#17479e" />
+            </g>
+          ))}
+        </svg>
+        <h3>{t.power.court.title}</h3>
+        <p>{t.power.court.text}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <h2>{t.history}</h2>
+    <ol class="history">
+      {about.history.map(({ year, text }) => (
+        <li>
+          <b>{year}</b>
+          <span>{text}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <AdSlot locale={locale} place="about" />
+
+  <section class="band is-brown">
+    <h2>{t.records.heading}</h2>
+    <div class="columns is-three">
+      {charts.map(({ title, codes, field, show }) => (
+        <div>
+          <h3>{title}</h3>
+          <ul class="bars">
+            {codes.map((code) => (
+              <li>
+                <span>{STATES[code].name}</span>
+                <i style={`width:max(62px,${share(code, codes, field)}%)`}>{show(STATES[code][field])}</i>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <ul class="nature">
+        {t.records.nature.map(([name, text]) => (
+          <li>
+            <b>{name}:</b> {text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band">
+    <Holidays client:visible locale={locale} />
+  </section>
+
+  <section class="band columns is-joined">
+    <div>
+      <h2>{t.units.heading}</h2>
+      <UnitConverter client:visible locale={locale} />
+    </div>
+    <div>
+      <h2>{t.daily.heading}</h2>
+      <ul class="ruled">
+        {t.daily.items.map(([lead, text]) => (
+          <li>
+            <b>{lead}</b> {text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band columns is-joined">
+    <div>
+      <h2>{t.mixups}</h2>
+      <ul class="ruled mixups">
+        {about.mixups.map(({ a, b, text }) => (
+          <li>
+            <strong>
+              {a}
+              <i>≠</i>
+              {b}
+            </strong>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div>
+      <h2>{t.notCapital.heading(notLargest)}</h2>
+      <p class="lead">{t.notCapital.lead}</p>
+      <ul class="ruled traps">
+        {TRAPS.map((code) => (
+          <li>
+            <span>{STATES[code].name}</span>
+            <span>
+              <s>{STATES[code].largestCity}</s> <b>{STATES[code].capital}</b>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <a class="btn" href={gamePath(locale, 'civics')}>
+        {t.play}
+      </a>
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,48 @@
+---
+import type { Locale } from '@/config/locales';
+import AdSlot from '@/components/AdSlot.astro';
+import GameArt from '@/components/games/GameArt.astro';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { GAME_IDS, gamePath } from '@/i18n/routes';
+
+const { locale } = Astro.props as { locale: Locale };
+const { ui } = getContent(locale);
+---
+
+<Layout locale={locale} page="games" {...ui.pages.games}>
+  <section class="stage">
+    <h1>{ui.games.heading}</h1>
+    <ul class="games">
+      {GAME_IDS.map((id) => (
+        <li class={`is-${id}`}>
+          <a href={gamePath(locale, id)}>
+            <GameArt game={id} />
+            <strong>{ui.games.list[id].title}</strong>
+            <span>{ui.games.list[id].text}</span>
+            <em data-best={id} data-locale={locale} hidden />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <AdSlot locale={locale} place="games" />
+</Layout>
+
+<script>
+  import type { Locale } from '@/config/locales';
+  import { getContent } from '@/i18n';
+  import type { GameId } from '@/i18n/routes';
+  import { getProgress } from '@/lib/progress';
+
+  const { best } = getProgress();
+  for (const element of document.querySelectorAll<HTMLElement>('[data-best]')) {
+    const id = element.dataset.best as GameId;
+    const score = best[id];
+    if (!score) continue;
+    const t = getContent(element.dataset.locale as Locale).ui.games.best;
+    element.textContent =
+      id === 'route' ? t.routes(score) : id === 'sprint' ? t.sprint(score) : t.percent(score);
+    element.hidden = false;
+  }
+</script>

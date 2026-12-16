@@ -1,0 +1,94 @@
+---
+/** Cover pictures of the games, drawn from the same map. */
+import StaticMap from '@/components/map/StaticMap.astro';
+import { CODES } from '@/data/states';
+import type { MapCode } from '@/data/types';
+import type { GameId } from '@/i18n/routes';
+import { fitStates, labelPoint, starPoints } from '@/lib/geo';
+
+const { game } = Astro.props as { game: GameId };
+const FAINT = '#ffffff30';
+const paint = (codes: MapCode[], first: string, others = FAINT) =>
+  Object.fromEntries(codes.map((code, i) => [code, i ? others : first]));
+const view = (codes: MapCode[]) => fitStates(codes, 14, 20);
+
+const find: MapCode[] = ['CO', 'UT', 'WY', 'NE', 'KS', 'NM', 'AZ', 'OK', 'SD', 'TX', 'NV', 'ID'];
+const name: MapCode[] = ['TX', 'OK', 'LA', 'AR', 'NM', 'KS', 'MS', 'MO'];
+const capital: MapCode[] = ['NY', 'PA', 'VT', 'MA', 'CT', 'NJ', 'NH'];
+const trip: MapCode[] = ['CA', 'NV', 'UT', 'CO', 'KS', 'MO'];
+const around: MapCode[] = [...trip, 'AZ', 'NM', 'OK', 'NE', 'WY', 'ID', 'OR', 'IA', 'AR', 'TX'];
+---
+
+{game === 'find' && <StaticMap slice view={view(find)} colors={paint(find, '#ffc72c')} />}
+{game === 'name' && <StaticMap slice view={view(name)} colors={paint(name, '#ffc72c')} />}
+{game === 'capital' && (
+  <StaticMap
+    slice
+    view={view(capital)}
+    colors={paint(capital, '#ffffff38', '#ffffff38')}
+    stars={[
+      { code: 'NY', color: '#ffc72c', size: 13 },
+      { code: 'PA', color: '#fff', size: 13 },
+      { code: 'MA', color: '#fff', size: 13 },
+    ]}
+  />
+)}
+{game === 'shape' && <StaticMap slice view={view(['LA'])} colors={{ LA: '#fff' }} />}
+{game === 'route' && (
+  <StaticMap
+    slice
+    view={[60, 170, 540, 190]}
+    colors={Object.fromEntries(around.map((c) => [c, trip.includes(c) ? '#ffffff50' : '#ffffff18']))}
+  >
+    <polyline
+      points={trip.map((c) => labelPoint(c).join()).join(' ')}
+      fill="none"
+      stroke="#ffc72c"
+      stroke-width="9"
+      stroke-dasharray="20 12"
+    />
+  </StaticMap>
+)}
+{game === 'sprint' && (
+  <StaticMap
+    slice
+    view={[30, 60, 900, 420]}
+    colors={Object.fromEntries(CODES.map((c, i) => [c, i % 3 ? FAINT : '#ffc72c']))}
+  />
+)}
+{game === 'mixed' && (
+  <StaticMap
+    slice
+    view={view(['FL', 'GA', 'AL', 'SC'])}
+    colors={{ FL: '#93d2f5', GA: '#f7937f', AL: '#ffd95c', SC: '#e9bd8f' }}
+    stars={[{ code: 'GA', color: '#10211c', size: 12 }]}
+  />
+)}
+{game === 'civics' && (
+  <svg viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {Array.from({ length: 7 }, (_, i) => (
+      <rect y={i * 20} width="320" height="10" fill="#fff" opacity=".9" />
+    ))}
+    <rect width="130" height="70" fill="#17479e" />
+    {Array.from({ length: 15 }, (_, i) => (
+      <polygon points={starPoints(18 + (i % 5) * 24, 14 + Math.floor(i / 5) * 21, 7)} fill="#fff" />
+    ))}
+  </svg>
+)}
+{game === 'street' && (
+  <svg viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="320" height="80" fill="#9fd0ea" />
+    <path d="M0 80l50-34 34 20 46-44 60 50 40-26 90 34z" fill="#b9775a" />
+    <rect y="78" width="320" height="52" fill="#d9b277" />
+    <path d="M146 78h16l70 52H70z" fill="#4d5357" />
+    <path d="M152.5 78h1l-4 52h-7zM155 78h1l10 52h-7z" fill="#f6b81c" />
+    <path
+      d="M262 112V52M262 84h-15V66M262 76h14V58"
+      stroke="#3f7d4f"
+      stroke-width="9"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      fill="none"
+    />
+  </svg>
+)}

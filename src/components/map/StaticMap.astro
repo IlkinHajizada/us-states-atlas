@@ -1,0 +1,34 @@
+---
+/** A map without scripts: the country in one colour with some states highlighted. */
+import type { MapCode } from '@/data/types';
+import { GEO, HOME, MAP_CODES, shapeRef, starPoints, type ViewBox } from '@/lib/geo';
+
+interface Props {
+  colors: Partial<Record<MapCode, string>>;
+  rest?: string;
+  view?: ViewBox;
+  /** Draw a star on the capital of these states. */
+  stars?: { code: MapCode; color: string; size: number }[];
+  label?: string;
+  slice?: boolean;
+}
+const { colors, rest, view = HOME, stars = [], label, slice = false } = Astro.props;
+const codes = rest ? MAP_CODES : (Object.keys(colors) as MapCode[]);
+---
+
+<svg
+  class="us is-static"
+  viewBox={view.map((n) => n.toFixed(0)).join(' ')}
+  preserveAspectRatio={slice ? 'xMidYMid slice' : undefined}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+>
+  {codes.map((code) => (
+    <use href={shapeRef(code)} class="state" style={`fill:${colors[code] ?? rest}`} />
+  ))}
+  {stars.map(({ code, color, size }) => (
+    <polygon points={starPoints(GEO[code].capital[0], GEO[code].capital[1], size)} fill={color} />
+  ))}
+  <slot />
+</svg>

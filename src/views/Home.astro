@@ -1,0 +1,16 @@
+---
+import type { Locale } from '@/config/locales';
+import AtlasExplorer from '@/components/AtlasExplorer';
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+
+const { locale } = Astro.props as { locale: Locale };
+const { ui } = getContent(locale);
+---
+
+<Layout locale={locale} page="home" {...ui.pages.home}>
+  <section class="stage">
+    <h1 class="visually-hidden">{ui.atlas.heading}</h1>
+    <AtlasExplorer client:load locale={locale} />
+  </section>
+</Layout>

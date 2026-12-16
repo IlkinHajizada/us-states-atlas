@@ -1,0 +1,37 @@
+/* Colours of American guide signs: green for directions, yellow for what matters now,
+   blue for services, brown for history and nature. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fff, #0b1512);
+  --card: light-dark(#fff, #14231e);
+  --tint: light-dark(#eef5f1, #101e19);
+  --ink: light-dark(#10211c, #eaf3ef);
+  --soft: light-dark(#4b5f57, #a9bdb5);
+  --line: light-dark(#cfdcd6, #2b3e37);
+  --button: light-dark(#e3eee9, #23372f);
+
+  --sign: light-dark(#00573f, #003d2d);
+  --sign-deep: light-dark(#00472f, #002f22);
+  --yellow: #ffc72c;
+  --blue: light-dark(#17479e, #12357a);
+  --brown: light-dark(#6a3d1f, #54301a);
+  --red: light-dark(#b01c2e, #ff8d86);
+  --wrong: #ff7a66;
+  --dark: #10211c;
+
+  --land: light-dark(#b4d6c8, #8db5a5);
+  --land-dim: color-mix(in srgb, var(--land) 42%, var(--sign));
+  --region-west: #e9bd8f;
+  --region-midwest: #ffd95c;
+  --region-south: #f7937f;
+  --region-northeast: #93d2f5;
+  --zone-eastern: #93d2f5;
+  --zone-central: #ffd95c;
+  --zone-mountain: #f7937f;
+  --zone-arizona: #e9bd8f;
+  --zone-pacific: #b8e0a0;
+  --zone-alaska: #d7c3f0;
+  --zone-hawaii: #fff;
+
+  --gutter: max(16px, calc((100% - 1240px) / 2), 3vw);
+}

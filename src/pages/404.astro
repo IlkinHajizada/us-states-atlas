@@ -1,0 +1,18 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { getContent } from '@/i18n';
+import { pagePath } from '@/i18n/routes';
+
+const { ui } = getContent('az');
+---
+
+<Layout locale="az" title={ui.site.notFound} description={ui.site.notFoundText} noindex>
+  <section class="stage not-found">
+    <p class="score">404</p>
+    <h1>{ui.site.notFound}</h1>
+    <p>{ui.site.notFoundText}</p>
+    <a class="btn" href={pagePath('az', 'home')}>
+      {ui.site.toMap}
+    </a>
+  </section>
+</Layout>

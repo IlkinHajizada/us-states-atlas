@@ -1,0 +1,9 @@
+---
+import type { Photo } from '@/data/photos';
+import { licenseUrl } from '@/lib/license';
+
+const { photo } = Astro.props as { photo: Photo };
+const url = licenseUrl(photo.license);
+---
+
+<a href={photo.page}>{photo.author}</a>, {url ? <a href={url}>{photo.license}</a> : photo.license}
