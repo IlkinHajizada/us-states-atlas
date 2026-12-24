@@ -28,7 +28,7 @@
   padding: 1px 7px 0;
   border-radius: 5px;
   background: var(--button);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-style: normal;
   font-weight: 700;
   white-space: nowrap;
@@ -47,10 +47,12 @@
 }
 .street-signs > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 6px 14px;
 }
 .street-signs p {
+  flex: 1 1 min-content;
   line-height: 1.35;
 }
 .street {
@@ -78,7 +80,7 @@
 .road-photo figcaption {
   margin-top: 8px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 .clues {
@@ -95,7 +97,7 @@
 .clue-picker small {
   display: block;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.35;
 }
 
@@ -166,7 +168,7 @@
 }
 .order b {
   display: block;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .lookalikes {
   display: grid;
@@ -191,7 +193,7 @@
 }
 .markers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr));
   gap: 18px 10px;
   margin-block: 22px 26px;
 }
@@ -200,9 +202,10 @@
   height: 100%;
   padding: 8px 4px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.2;
+  overflow-wrap: normal;
   text-align: center;
   text-decoration: none;
 }

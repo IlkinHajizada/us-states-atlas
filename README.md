@@ -21,19 +21,21 @@ npm run dev
 
 Sayt http://localhost:4321 ünvanında açılır.
 
-| Əmr                  | Nə edir                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run dev`        | yerli server, dəyişikliklər dərhal görünür                                                |
-| `npm run build`      | hazır saytı `dist/` qovluğuna yığır                                                       |
-| `npm run preview`    | yığılmış saytı açır                                                                       |
-| `npm run check`      | TypeScript və ESLint                                                                      |
-| `npm test`           | məlumat və məntiq testləri (Vitest)                                                       |
-| `npm run test:e2e`   | brauzer testləri (Playwright)                                                             |
-| `npm run app:mac`    | saytı Mac proqramına çevirir və Applications qovluğuna qoyur                              |
-| `npm run db:studio`  | bazanı brauzerdə cədvəl kimi açır, orada redaktə etmək olur                               |
-| `npm run db:migrate` | `src/db/schema.ts` dəyişəndən sonra cədvəlləri yeniləyir                                  |
-| `npm run geo`        | xəritə məlumatını yenidən yaradır                                                         |
-| `npm run og`         | hər modul və dil üçün paylaşma şəklini (`public/og/`) çəkir, `npm run dev` açıq olmalıdır |
+| Əmr                   | Nə edir                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run dev`         | yerli server, dəyişikliklər dərhal görünür                                                |
+| `npm run build`       | hazır saytı `dist/` qovluğuna yığır                                                       |
+| `npm run preview`     | yığılmış saytı açır                                                                       |
+| `npm run check`       | TypeScript və ESLint                                                                      |
+| `npm test`            | məlumat və məntiq testləri (Vitest)                                                       |
+| `npm run test:e2e`    | brauzer testləri (Playwright)                                                             |
+| `npm run app:mac`     | saytı Mac proqramına çevirir və Applications qovluğuna qoyur                              |
+| `npm run app:android` | Android üçün `build/yol-atlasi.apk` faylını yaradır                                       |
+| `npm run app:ios`     | iPhone və iPad üçün `build/yol-atlasi.ipa` faylını yaradır                                |
+| `npm run db:studio`   | bazanı brauzerdə cədvəl kimi açır, orada redaktə etmək olur                               |
+| `npm run db:migrate`  | `src/db/schema.ts` dəyişəndən sonra cədvəlləri yeniləyir                                  |
+| `npm run geo`         | xəritə məlumatını yenidən yaradır                                                         |
+| `npm run og`          | hər modul və dil üçün paylaşma şəklini (`public/og/`) çəkir, `npm run dev` açıq olmalıdır |
 
 Brauzer testləri üçün bir dəfə `npx playwright install chromium` işlət və ya kompüterdəki brauzeri göstər:
 
@@ -49,7 +51,38 @@ npm run app:mac
 
 «Yol atlası» proqramını Applications qovluğuna qurur. Saytın hazır nüsxəsi proqramın içindədir, ona görə server və internet lazım deyil. Kod və ya baza dəyişəndən sonra eyni əmri yenidən işlət: proqram təzələnir, nəticələr qalır. Yığmaq üçün Xcode və ya onun əmr alətləri (`xcode-select --install`) lazımdır.
 
-Proqramın kodu `desktop/main.swift` faylındadır. Yalnız yığıldığı Mac üçündür: başqalarına paylamaq üçün Apple Developer hesabı ilə imzalanmalıdır.
+Proqramın kodu `desktop/` qovluğundadır. Yalnız yığıldığı Mac üçündür: başqalarına paylamaq üçün Apple Developer hesabı ilə imzalanmalıdır.
+
+## Telefon tətbiqləri
+
+Mac proqramı kimi, saytın hazır nüsxəsi tətbiqin içindədir və internet lazım deyil. Kod `mobile/` qovluğundadır.
+
+### Android
+
+```bash
+npm run app:android
+```
+
+`build/yol-atlasi.apk` faylını telefona göndər və aç. Telefon bu yolla quraşdırmaya icazə istəyəcək, icazə ver. Samsung-da «Auto Blocker» açıqdırsa, əvvəlcə onu söndür. Android 8 və daha yenisi lazımdır.
+
+Yeni fayl köhnə tətbiqin üstünə quraşdırılır, nəticələr qalır. Bunun üçün fayl hər dəfə eyni açarla imzalanmalıdır: `~/.android/debug.keystore`. Açar itsə, telefondakı tətbiqi silib yenidən quraşdırmaq lazım gələcək.
+
+Yığmaq üçün Java 17 və ya daha yenisi və Android SDK-nın iki hissəsi lazımdır: `sdkmanager "build-tools;36.1.0" "platforms;android-36"`.
+
+### iPhone və iPad
+
+```bash
+npm run app:ios
+```
+
+Apple yalnız Apple hesabı ilə imzalanmış tətbiqi quraşdırmağa icazə verir, ona görə `build/yol-atlasi.ipa` faylı telefonda birbaşa açılmır. İmzalamağın ən asan yolu Xcode-dur:
+
+1. Yuxarıdakı əmri işlət, sonra `mobile/ios/YolAtlasi.xcodeproj` faylını Xcode-da aç.
+2. «Signing & Capabilities» bölməsində «Team» kimi öz Apple hesabını seç. Siyahıda yoxdursa, «Add an Account…» ilə əlavə et.
+3. Telefonu kabellə qoş, yuxarıdakı siyahıdan seç və Run düyməsini bas.
+4. Telefon istəsə, «Developer Mode»-u yandır və «VPN & Device Management» bölməsində hesabına etibar et.
+
+Pulsuz hesabla tətbiq 7 gün açılır, sonra 3-cü addımı təkrarlamaq lazımdır. App Store və TestFlight üçün ödənişli Apple Developer hesabı lazımdır. iOS 16.4 və daha yenisi lazımdır.
 
 ## Texnologiya
 
@@ -82,6 +115,7 @@ Düymə və başlıq kimi interfeys mətnləri bazada deyil: ortaq olanlar `src/
 ```
 db/               məlumat bazası və onun miqrasiyaları
 desktop/          Mac proqramının pəncərəsi və ikonu
+mobile/           Android və iPhone tətbiqləri
 src/
   atlases/us/     ABŞ modulu: xəritə, mətnlər, nömrə və dirək rəsmləri, öz bölmələri
   atlases/europe/ Avropa modulu, eyni quruluşda
@@ -93,7 +127,7 @@ src/
   components/     xəritə, oyunlar, kartlar: modulu parametr kimi alır
   views/          səhifələrin məzmunu, modulu və dili parametr kimi alır
   pages/          bir fayl bütün modulların və dillərin bütün səhifələrini yaradır
-scripts/          xəritə məlumatını, paylaşma şəkillərini və Mac proqramını yaradan skriptlər
+scripts/          xəritə məlumatını, paylaşma şəkillərini və tətbiqləri yaradan skriptlər
 ```
 
 Dil və modul cütü kodda `Edition` adlanır: `{ atlas: 'europe', locale: 'az' }`. Səhifə yalnız öz modulunun və dilinin məlumatını yükləyir.

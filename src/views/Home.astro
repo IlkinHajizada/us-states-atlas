@@ -77,16 +77,17 @@ const signs = ATLAS_IDS.map((id) => {
   }
   span {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     padding: 4px 6px 0;
   }
   strong {
-    font-size: clamp(32px, 5vw, 56px);
+    font-size: clamp(2rem, 5vw, 3.5rem);
     line-height: 1;
   }
   small {
-    font-size: 20px;
+    font-size: 1.25rem;
     font-weight: 700;
   }
   em {
@@ -96,7 +97,7 @@ const signs = ATLAS_IDS.map((id) => {
   }
   b {
     color: var(--yellow);
-    font: 700 26px/1 var(--font-plate);
+    font: 700 1.625rem/1 var(--font-plate);
   }
   a :global(.atlas-map) {
     align-self: center;

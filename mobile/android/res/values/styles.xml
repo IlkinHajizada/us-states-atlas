@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Pages follow this theme when they choose between their light and dark colours. -->
+  <style name="DayNight" parent="@android:style/Theme.Material.Light.NoActionBar" />
+  <style name="Atlas" parent="DayNight">
+    <item name="android:windowBackground">@color/sign</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+</resources>

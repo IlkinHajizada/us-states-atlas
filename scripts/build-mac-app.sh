@@ -10,11 +10,9 @@ target="${APP_DIR:-/Applications}/Yol atlası.app"
 rm -rf "$work"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$work/AppIcon.iconset"
 
-# AdSense does not allow its ads inside apps.
-PUBLIC_ADSENSE_CLIENT='' npx astro build --outDir "$work/site"
-mv "$work/site" "$app/Contents/Resources/site"
+scripts/build-app-site.sh "$app/Contents/Resources/site"
 
-swiftc -O -swift-version 6 -target "$(uname -m)-apple-macos14.0" desktop/main.swift -o "$app/Contents/MacOS/us-states-atlas"
+swiftc -O -swift-version 6 -target "$(uname -m)-apple-macos14.0" desktop/*.swift -o "$app/Contents/MacOS/us-states-atlas"
 
 # macOS scales the smaller sizes itself; ready-made ones get a grey frame in recent versions.
 for size in 128 256 512; do

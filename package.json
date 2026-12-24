@@ -15,6 +15,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "app:mac": "scripts/build-mac-app.sh",
+    "app:android": "scripts/build-android-app.sh",
+    "app:ios": "scripts/build-ios-app.sh",
     "db:studio": "drizzle-kit studio",
     "db:migrate": "drizzle-kit generate && drizzle-kit migrate",
     "geo": "node scripts/build-geo.mjs",

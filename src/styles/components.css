@@ -41,8 +41,8 @@
   background: none;
   color: #fff;
   font-weight: 600;
+  text-align: start;
   text-decoration: none;
-  white-space: nowrap;
 }
 .chip:hover:not(:disabled) {
   border-color: #fff;
@@ -56,8 +56,6 @@
   border-color: var(--yellow);
   background: var(--yellow);
   color: var(--dark);
-  text-align: start;
-  white-space: normal;
 }
 .btn {
   display: inline-flex;
@@ -95,7 +93,7 @@ select {
   border-radius: 8px;
   background: light-dark(#fff, #0b1512);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
 }
 input[type='range'] {
   width: 100%;
@@ -127,12 +125,12 @@ label {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 26px;
+  font-size: min(1.625rem, 8vw);
 }
 .card-title small {
   display: block;
   color: var(--soft);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 .speak {
@@ -152,13 +150,19 @@ label {
 }
 .facts {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 5px 14px;
+  gap: 5px;
+}
+/* A value without enough room next to its name goes under it. */
+.facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
 }
 .facts dt {
   color: var(--soft);
 }
 .facts dd {
+  flex: 1 1 min-content;
   font-weight: 700;
   text-align: end;
 }
@@ -267,7 +271,7 @@ label {
 .plates p {
   margin-top: 6px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.35;
 }
 .plates p span {
@@ -284,13 +288,15 @@ label {
   gap: 20px;
   margin-bottom: 10px;
 }
+/* Small enough for the longest word, «Великобритания», to stay whole next to the button. */
 .place-heading h1 {
-  font-size: clamp(36px, 6vw, 64px);
+  font-size: clamp(min(2.25rem, 9vw), 6vw, 4rem);
+  overflow-wrap: normal;
 }
 .place-heading small {
   display: block;
   margin-top: 4px;
-  font-size: 20px;
+  font-size: min(1.25rem, 0.62em);
   font-weight: 600;
 }
 .place-story {
@@ -303,16 +309,16 @@ label {
   }
 }
 .place-story h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .place-story p {
   max-width: 62ch;
   margin-top: 14px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .neighbors {
   margin: 12px 0 22px;
-  columns: 2 130px;
+  columns: 2 8.125rem;
 }
 .neighbors a {
   display: block;
@@ -321,12 +327,13 @@ label {
 }
 .pager {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 20px;
   padding-block: 24px;
 }
 .pager a {
-  font-size: 22px;
+  flex: 1 1 min-content;
+  font-size: 1.375rem;
   font-weight: 800;
   text-decoration: none;
 }
@@ -336,7 +343,7 @@ label {
 .pager small {
   display: block;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .region-title {
@@ -345,7 +352,7 @@ label {
   border-radius: 8px;
   background: var(--color);
   color: var(--dark);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .place-list {
   display: grid;
@@ -354,7 +361,7 @@ label {
 }
 .place-list a {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 3.25rem minmax(0, 1fr);
   align-items: center;
   padding: 10px 14px;
   border-radius: 8px;
@@ -364,11 +371,11 @@ label {
   background: var(--button);
 }
 .place-list b {
-  font: 700 30px/1 var(--font-plate);
+  font: 700 1.875rem/1 var(--font-plate);
 }
 .place-list small {
   display: block;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.3;
 }

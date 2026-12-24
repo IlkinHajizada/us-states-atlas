@@ -162,6 +162,7 @@ circle.dot {
     text-decoration: none;
   }
   .to-card u {
+    flex: none;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -212,13 +213,13 @@ circle.dot {
 }
 .clocks b {
   display: block;
-  font: 700 28px/1 var(--font-plate);
+  font: 700 1.75rem/1 var(--font-plate);
   font-variant-numeric: tabular-nums;
 }
 .clocks span,
 .clocks small {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .timeline {
   display: grid;
@@ -229,7 +230,7 @@ circle.dot {
 }
 .timeline b {
   color: var(--yellow);
-  font: 700 52px/1 var(--font-plate);
+  font: 700 3.25rem/1 var(--font-plate);
 }
 .timeline p,
 .timeline input {
@@ -250,7 +251,7 @@ circle.dot {
 }
 .stops li {
   position: relative;
-  flex: 1 0 118px;
+  flex: 1 0 7.375rem;
   text-align: center;
 }
 .stops li::before {
@@ -274,7 +275,7 @@ circle.dot {
   border: 0;
   background: none;
   color: #fff;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.2;
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign colour from src/styles/tokens.css, until the page tells its own. -->
+<resources>
+  <color name="sign">#00573f</color>
+  <color name="icon">#00573f</color>
+</resources>

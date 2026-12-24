@@ -45,7 +45,8 @@
   --zone-moscow: #cdb8f0;
   --zone-caucasus: #f4b267;
 
-  --gutter: max(16px, calc((100% - 1240px) / 2), 3vw);
+  /* The safe areas are the parts of a phone's screen with its camera and its home bar. */
+  --gutter: max(16px, calc((100% - 1240px) / 2), 3vw, env(safe-area-inset-left), env(safe-area-inset-right));
 }
 
 [data-atlas='europe'] {

@@ -47,7 +47,7 @@ export default defineConfig({
   },
   vite: {
     plugins: [atlasDb()],
-    // light-dark() and color-mix() need these versions anyway.
-    build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'] },
+    // color-mix() needs these versions anyway; light-dark() is rewritten for them.
+    build: { cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'] },
   },
 });

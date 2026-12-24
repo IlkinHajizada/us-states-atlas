@@ -7,5 +7,7 @@ build/
 !.env.example
 test-results/
 playwright-report/
+xcuserdata/
+project.xcworkspace/
 .DS_Store
 .claude/

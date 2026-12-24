@@ -56,6 +56,22 @@ function watch(page: Page) {
   return problems;
 }
 
+/** Waits until the page answers to touches: its scripts and its texts have arrived. */
+async function ready(page: Page) {
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+}
+
+/** Sets the size of ordinary text, 16 by default. The Android app passes on the phone's setting the same way. */
+async function setTextSize(page: Page, standard: number) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Page.setFontSizes', { fontSizes: { standard } });
+}
+
+/** How far the page is wider than the screen. */
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
 /** Clicks a place on the map. Dispatched on the shape, since boxes of neighbours overlap. */
 const pick = (page: Page, code: string) =>
   page.locator(`.map .place[data-code="${code}"]`).dispatchEvent('click');
@@ -71,8 +87,9 @@ for (const path of PAGES) {
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await expect(page.locator('h1')).toHaveCount(1);
       expect(await page.title()).toMatch(WORDS[locale].names);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await setTextSize(page, 32);
+      expect(await overflow(page), 'with text twice as large').toBeLessThanOrEqual(0);
       expect(problems).toEqual([]);
     });
   }
@@ -97,7 +114,7 @@ for (const path of PAGES) {
 
 test('the live map shows a state’s card, finds by search and links to its page', async ({ page }) => {
   await page.goto('/abs/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   await pick(page, 'TX');
   await expect(page.locator('#kart h2')).toContainText('Texas');
   await page.getByLabel('Ştat, paytaxt və ya şəhər axtar').fill('Kolorado');
@@ -111,9 +128,29 @@ test('the live map shows a state’s card, finds by search and links to its page
   await expect(page).toHaveURL('/abs/statlar/arizona/');
 });
 
+test('larger text does not grow inside plates, maps and other drawings', async ({ page }) => {
+  const sizes = (...selectors: string[]) =>
+    page.evaluate(
+      (list) => list.map((selector) => getComputedStyle(document.querySelector(selector)!).fontSize),
+      selectors,
+    );
+  for (const [path, text, ...drawings] of [
+    ['/abs/#AL', '.facts dd', '.plate span', '.plate b', '.plate small', '.atlas-map text'],
+    ['/avropa/olkeler/azerbaijan/', '.facts dd', '.plate b', '.marker text', '.blurred-plate b'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator('.card .plate')).toBeVisible();
+    const before = await sizes(...drawings);
+    await setTextSize(page, 32);
+    expect(await sizes(text)).toEqual(['32px']);
+    expect(await sizes(...drawings)).toEqual(before);
+    await setTextSize(page, 16);
+  }
+});
+
 test('finding all states of a learning stop closes it and earns plates', async ({ page }) => {
   await page.goto('/abs/oyrenme-yolu/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   await page.locator('.stops button').nth(6).click();
   await page.getByRole('link', { name: 'Birbaşa yoxlamaya keç' }).click();
   for (let i = 0; i < 8; i++) {
@@ -157,7 +194,7 @@ for (const [path, locale] of QUIZZES) {
   test(`${path} can be played to the end`, async ({ page }) => {
     const problems = watch(page);
     await page.goto(path);
-    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    await ready(page);
     await page.getByRole('button', { name: WORDS[locale].start }).click();
     for (let i = 0; i < 10; i++) {
       await expect(page.locator('.stats')).toContainText(`${i + 1} / 10`);
@@ -181,7 +218,7 @@ for (const [path, locale] of QUIZZES) {
 
 test('building a route accepts only neighbours', async ({ page }) => {
   await page.goto('/abs/oyunlar/yol-qur/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   await page.waitForTimeout(100); // the random route replaces the first one
   const from = codeOf(((await page.locator('.ask h2').textContent()) ?? '').split(' → ')[0] ?? '');
   await pick(page, 'HI');
@@ -191,7 +228,7 @@ test('building a route accepts only neighbours', async ({ page }) => {
 
 test('the typing game accepts names in both languages', async ({ page }) => {
   await page.goto('/abs/oyunlar/50-stat/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   const input = page.getByLabel('Ştatın adı');
   await input.fill('Texas');
   await input.fill('Nyu-York');
@@ -202,7 +239,7 @@ test('the typing game accepts names in both languages', async ({ page }) => {
 
 test('the street detector narrows the map down', async ({ page }) => {
   await page.goto('/abs/kuce-ipuclari/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   await page.getByRole('button', { name: /Dirəyin dibində 3 sarı zolaq/ }).click();
   await expect(page.locator('.matches')).toContainText('2 ştat uyğundur');
   await page.getByRole('button', { name: 'Yol', exact: true }).click();
@@ -262,7 +299,7 @@ test('the chooser and the header lead to the other atlas, each with its own plat
 
 test('the map of Europe opens cards, tiny countries included', async ({ page }) => {
   await page.goto('/avropa/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   await page.locator('.map .dot[data-code="SM"] circle').first().click({ force: true });
   await expect(page.locator('#kart h2')).toContainText('San-Marino');
   await page.getByLabel('Ölkə, paytaxt və ya şəhər axtar').fill('Praqa');
@@ -276,7 +313,7 @@ test('the map of Europe opens cards, tiny countries included', async ({ page }) 
 
 test('a European learning stop can be closed', async ({ page }) => {
   await page.goto('/avropa/oyrenme-yolu/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   await page.locator('.stops button').nth(4).click();
   await page.getByRole('link', { name: 'Birbaşa yoxlamaya keç' }).click();
   for (let i = 0; i < 8; i++) {
@@ -312,7 +349,7 @@ test('the code finder knows phone numbers, domains and plates', async ({ page })
 
 test('the European street detector and its badges', async ({ page }) => {
   await page.goto('/avropa/kuce-ipuclari/');
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await ready(page);
   await page.getByRole('button', { name: /Õ/ }).first().click();
   await expect(page.locator('.matches')).toContainText('Portuqaliya');
   await page.getByRole('button', { name: 'Təbiət', exact: true }).click();

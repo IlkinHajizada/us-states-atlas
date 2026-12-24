@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Asks for no permission: everything the atlas shows is inside the app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ilkinhajizada.yolatlasi">
+  <queries>
+    <!-- The voice that reads names aloud. -->
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+  </queries>
+  <application
+      android:label="Yol atlası"
+      android:icon="@mipmap/icon"
+      android:theme="@style/Atlas"
+      android:enableOnBackInvokedCallback="true">
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

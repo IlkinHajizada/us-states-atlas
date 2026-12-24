@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="old_engine">“Android System WebView” on this phone is too old to show the atlas properly. Update it in the Play Store.</string>
+</resources>

@@ -47,19 +47,19 @@
 }
 .games strong {
   padding: 0 18px;
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.15;
 }
 .games span {
   padding: 4px 18px 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.4;
 }
 .games em {
   margin-top: auto;
   padding: 8px 18px 0;
   color: var(--yellow);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-style: normal;
   font-weight: 700;
 }
@@ -100,12 +100,18 @@
   color: var(--dark);
 }
 .ask h2 {
-  font-size: clamp(26px, 4vw, 34px);
+  font-size: clamp(1.625rem, 4vw, 2.125rem);
   overflow-wrap: anywhere;
 }
 .ask label {
   display: block;
   margin-top: 10px;
+}
+/* The card is white in the dark theme, too. */
+.ask input {
+  border-color: #cfdcd6;
+  background: #fff;
+  color: var(--dark);
 }
 .feedback {
   margin-top: 10px;
@@ -131,9 +137,10 @@
   grid-area: answers;
   align-content: start;
 }
+/* Two in a row, or one if the text is too large for that. */
 .options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(8.5rem, 34%), 1fr));
   gap: 10px;
 }
 .options-row {
@@ -251,7 +258,7 @@
 }
 .toast {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   left: 50%;
   z-index: 9;
   width: min(230px, 70vw);

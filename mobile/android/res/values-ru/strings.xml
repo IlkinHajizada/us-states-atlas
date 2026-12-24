@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="old_engine">«Android System WebView» на этом телефоне слишком старый, атлас может отображаться неправильно. Обнови его в Play Маркете.</string>
+</resources>
